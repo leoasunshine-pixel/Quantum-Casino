@@ -1,52 +1,223 @@
-<!doctype html>
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>Quantum Casino</title>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quantum Casino 4.0</title>
   <style>
     body {
       margin: 0;
-      background: #120804;
-      color: #eee;
-      font-family: system-ui, sans-serif;
-      display: grid;
-      place-items: center;
-      height: 100vh;
+      background: #090d16;
+      color: #fde047;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      user-select: none;
     }
-    #game {
-      border: 2px solid #d97706;
+    #status {
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: #6ee7b7;
+    }
+    canvas {
+      border: 3px solid #fbbf24;
+      border-radius: 8px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.7);
       background: #1c0a04;
+      outline: none;
+      cursor: pointer;
     }
-    p {
-      margin: 8px 0 0;
+    .hint {
+      margin-top: 10px;
       font-size: 12px;
-      color: #999;
-      text-align: center;
+      color: #94a3b8;
     }
   </style>
+  <script src="https://jsdelivr.net"></script>
 </head>
 <body>
-  <div>
-    <div id="game"></div>
-    <p>click screen first • space: action • esc: lobby • p: pit boss</p>
-  </div>
+  <div id="status">Loading Quantum Casino 4.0 engine...</div>
+  <canvas id="casino-canvas" width="460" height="480" tabindex="0"></canvas>
+  <div class="hint">Click screen first • Space: Action • Esc: Lobby • P: Pit Boss • A: AI Coach</div>
 
   <script>
-    fetch("main.py")
-      .then(r => r.text())
-      .then(code => {
-        Sk.configure({
-          output: () => {},
-          read: f => {
-            if (!Sk.builtinFiles || !Sk.builtinFiles.files[f]) throw "Missing file: " + f;
-            return Sk.builtinFiles.files[f];
+    const canvas = document.getElementById("casino-canvas");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("status");
+
+    // Offscreen buffer for flicker-free tracer(0,0) -> update()
+    const buf = document.createElement("canvas");
+    buf.width = 460;
+    buf.height = 480;
+    const bctx = buf.getContext("2d");
+
+    window.turtleBridge = {
+      bgColor: "#1c0a04",
+      penColor: "white",
+      fillColor: "white",
+      penSize: 1,
+      isDown: false,
+      x: 0,
+      y: 0,
+      filling: false,
+      fillPath: [],
+      clickHandler: null,
+      keyHandlers: {},
+
+      toCanvasX(tx) { return 230 + tx; },
+      toCanvasY(ty) { return 240 - ty; },
+
+      setBg(col) {
+        this.bgColor = col;
+        this.clear();
+      },
+      clear() {
+        bctx.fillStyle = this.bgColor;
+        bctx.fillRect(0, 0, 460, 480);
+      },
+      update() {
+        ctx.drawImage(buf, 0, 0);
+      },
+      goto(tx, ty) {
+        const cx1 = this.toCanvasX(this.x);
+        const cy1 = this.toCanvasY(this.y);
+        const cx2 = this.toCanvasX(tx);
+        const cy2 = this.toCanvasY(ty);
+
+        if (this.isDown) {
+          bctx.strokeStyle = this.penColor;
+          bctx.lineWidth = this.penSize;
+          bctx.lineCap = "round";
+          bctx.beginPath();
+          bctx.moveTo(cx1, cy1);
+          bctx.lineTo(cx2, cy2);
+          bctx.stroke();
+        }
+        if (this.filling) {
+          this.fillPath.push([cx2, cy2]);
+        }
+        this.x = tx;
+        this.y = ty;
+      },
+      beginFill() {
+        this.filling = true;
+        this.fillPath = [[this.toCanvasX(this.x), this.toCanvasY(this.y)]];
+      },
+      endFill() {
+        if (this.filling && this.fillPath.length > 2) {
+          bctx.fillStyle = this.fillColor;
+          bctx.beginPath();
+          bctx.moveTo(this.fillPath[0][0], this.fillPath[0][1]);
+          for (let i = 1; i < this.fillPath.length; i++) {
+            bctx.lineTo(this.fillPath[i][0], this.fillPath[i][1]);
           }
-        });
-        Sk.TurtleGraphics = { target: "game", width: 460, height: 480 };
-        Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("<stdin>", false, code, true));
-      });
+          bctx.closePath();
+          bctx.fill();
+        }
+        this.filling = false;
+        this.fillPath = [];
+      },
+      write(txt, align, fontName, fontSize, fontWeight) {
+        const cx = this.toCanvasX(this.x);
+        const cy = this.toCanvasY(this.y);
+        bctx.fillStyle = this.penColor;
+        bctx.font = `${fontWeight || "bold"} ${fontSize || 12}px ${fontName || "Arial"}`;
+        bctx.textAlign = align || "center";
+        bctx.textBaseline = "alphabetic";
+        bctx.fillText(String(txt), cx, cy);
+      }
+    };
+
+    canvas.addEventListener("mousedown", (e) => {
+      canvas.focus();
+      const rect = canvas.getBoundingClientRect();
+      const tx = (e.clientX - rect.left) - 230;
+      const ty = 240 - (e.clientY - rect.top);
+      if (window.turtleBridge.clickHandler) {
+        window.turtleBridge.clickHandler(tx, ty);
+      }
+    });
+
+    window.addEventListener("keydown", (e) => {
+      let key = e.key;
+      if (key === " ") { key = "space"; e.preventDefault(); }
+      else if (key === "Enter") { key = "Return"; e.preventDefault(); }
+      else if (key === "Escape") { key = "Escape"; }
+      else if (key.length === 1) { key = key.toLowerCase(); }
+
+      const fn = window.turtleBridge.keyHandlers[key];
+      if (fn) fn();
+    });
+
+    async function main() {
+      try {
+        const pyodide = await loadPyodide();
+        statusEl.textContent = "Loading Quantum Casino script...";
+
+        // Inject custom turtle module backed by HTML5 Canvas
+        await pyodide.runPythonAsync(`
+import sys, types, js
+from pyodide.ffi import create_proxy
+
+turtle_mod = types.ModuleType("turtle")
+
+class _Screen:
+    def title(self, t): js.document.title = str(t)
+    def setup(self, width=460, height=480): pass
+    def bgcolor(self, col): js.turtleBridge.setBg(str(col))
+    def tracer(self, n=0, d=0): pass
+    def update(self): js.turtleBridge.update()
+    def listen(self): pass
+    def onclick(self, fn):
+        js.turtleBridge.clickHandler = create_proxy(fn)
+    def onkey(self, fn, key):
+        js.turtleBridge.keyHandlers[str(key)] = create_proxy(fn)
+    def ontimer(self, fn, ms):
+        js.setTimeout(create_proxy(fn), int(ms))
+
+class _Turtle:
+    def __init__(self, visible=True): pass
+    def penup(self): js.turtleBridge.isDown = False
+    def pendown(self): js.turtleBridge.isDown = True
+    def speed(self, s=0): pass
+    def clear(self): js.turtleBridge.clear()
+    def pensize(self, w=1): js.turtleBridge.penSize = float(w)
+    def goto(self, x, y=None):
+        if y is None: x, y = x
+        js.turtleBridge.goto(float(x), float(y))
+    def color(self, pencol, fillcol=None):
+        js.turtleBridge.penColor = str(pencol)
+        js.turtleBridge.fillColor = str(fillcol if fillcol is not None else pencol)
+    def begin_fill(self): js.turtleBridge.beginFill()
+    def end_fill(self): js.turtleBridge.endFill()
+    def write(self, arg, move=False, align="left", font=("Arial", 8, "normal")):
+        fname, fsize, fweight = font
+        js.turtleBridge.write(str(arg), str(align), str(fname), int(fsize), str(fweight))
+
+_screen_instance = _Screen()
+turtle_mod.Screen = lambda: _screen_instance
+turtle_mod.Turtle = _Turtle
+turtle_mod.done = lambda: None
+sys.modules["turtle"] = turtle_mod
+        `);
+
+        const response = await fetch("./main.py");
+        const code = await response.text();
+        statusEl.style.display = "none";
+        canvas.focus();
+        await pyodide.runPythonAsync(code);
+      } catch (err) {
+        statusEl.style.color = "#f87171";
+        statusEl.textContent = "Error loading game: " + err.message;
+        console.error(err);
+      }
+    }
+
+    main();
   </script>
 </body>
 </html>
+
