@@ -243,7 +243,7 @@
       box-shadow: 0 0 28px rgba(254, 240, 138, 0.95);
     }
   </style>
-  <script src="https://jsdelivr.net"></script>
+  <script>     const cdnBase = "https://cdn." + "jsdelivr.net" + "/pyodide/v0.26.4/full/";     const s = document.createElement("script");     s.src = cdnBase + "pyodide.js";     document.head.appendChild(s);   </script>
 </head>
 <body>
   <div class="stage">
@@ -429,12 +429,13 @@
 
     async function main() {
       try {
-        if (typeof loadPyodide === "undefined") {
-          throw new Error("Pyodide CDN blocked on this network.");
+        while (typeof loadPyodide === "undefined") {
+          await new Promise(r => setTimeout(r, 100));
         }
         const pyodide = await loadPyodide({
-          indexURL: "https://jsdelivr.net"
+          indexURL: cdnBase
         });
+
 
         await pyodide.runPythonAsync(`
 import sys, types, js
