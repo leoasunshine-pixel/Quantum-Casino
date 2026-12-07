@@ -258,7 +258,12 @@
 
     async function main() {
       try {
-        const pyodide = await loadPyodide();
+        if (typeof loadPyodide === "undefined") {
+          throw new Error("Could not reach Pyodide CDN (check school/network filter).");
+        }
+        const pyodide = await loadPyodide({
+          indexURL: "https://jsdelivr.net"
+        });
 
         await pyodide.runPythonAsync(`
 import sys, types, js
@@ -328,4 +333,3 @@ sys.modules["turtle"] = turtle_mod
   </script>
 </body>
 </html>
-
