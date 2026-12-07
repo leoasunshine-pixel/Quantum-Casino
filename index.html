@@ -452,8 +452,8 @@ class _Screen:
     def listen(self): pass
     def onclick(self, fn):
         js.turtleBridge.clickHandler = create_proxy(fn)
-    def onkey(self, fn, key):
-        js.turtleBridge.keyHandlers[str(key)] = create_proxy(fn)
+       def onkey(self, fn, key):
+        setattr(js.turtleBridge.keyHandlers, str(key), create_proxy(fn))
     def ontimer(self, fn, ms):
         js.setTimeout(create_proxy(fn), int(ms))
 
