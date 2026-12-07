@@ -11,16 +11,15 @@
       color: #fde047;
       font-family: Arial, sans-serif;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
       user-select: none;
     }
-    #status {
-      margin-bottom: 10px;
-      font-size: 14px;
-      color: #6ee7b7;
+    .stage {
+      position: relative;
+      width: 460px;
+      height: 480px;
     }
     canvas {
       border: 3px solid #fbbf24;
@@ -29,26 +28,112 @@
       background: #1c0a04;
       outline: none;
       cursor: pointer;
+      display: block;
     }
-    .hint {
-      margin-top: 10px;
+    #intro {
+      position: absolute;
+      inset: 0;
+      border: 3px solid #fbbf24;
+      border-radius: 8px;
+      background: radial-gradient(circle at center, #064e3b 0%, #022c22 70%, #1c0a04 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      box-sizing: border-box;
+      transition: opacity 0.45s ease;
+      z-index: 10;
+    }
+    #intro.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .suits {
+      font-size: 28px;
+      letter-spacing: 10px;
+      margin-bottom: 12px;
+      color: #fbbf24;
+    }
+    .suits span.red {
+      color: #f43f5e;
+    }
+    .title {
+      font-size: 28px;
+      font-weight: bold;
+      color: #fef08a;
+      text-shadow: 0 2px 10px rgba(251, 191, 36, 0.4);
+      margin: 0 0 6px;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #6ee7b7;
+      margin: 0 0 26px;
+      letter-spacing: 1px;
+    }
+    .bar-wrap {
+      width: 260px;
+      height: 10px;
+      background: #0f172a;
+      border: 1px solid #fbbf24;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #fef08a);
+      animation: fillBar 5s linear forwards;
+    }
+    @keyframes fillBar {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+    #intro-msg {
       font-size: 12px;
-      color: #94a3b8;
+      color: #cbd5e1;
+      min-height: 16px;
+    }
+    #skip-btn {
+      margin-top: 22px;
+      background: #78350f;
+      color: #fef08a;
+      border: 1px solid #fbbf24;
+      border-radius: 4px;
+      padding: 6px 16px;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      display: none;
+    }
+    #skip-btn:hover {
+      background: #92400e;
     }
   </style>
   <script src="https://jsdelivr.net"></script>
 </head>
 <body>
-  <div id="status">Loading Quantum Casino 4.0 engine...</div>
-  <canvas id="casino-canvas" width="460" height="480" tabindex="0"></canvas>
-  <div class="hint">Click screen first • Space: Action • Esc: Lobby • P: Pit Boss • A: AI Coach</div>
+  <div class="stage">
+    <div id="intro">
+      <div class="suits">♠ <span class="red">♥</span> ♣ <span class="red">♦</span></div>
+      <h1 class="title">QUANTUM CASINO 4.0</h1>
+      <p class="subtitle">BY QUANTUMSUN • 8 ARCADE GAMES</p>
+      <div class="bar-wrap"><div class="bar-fill"></div></div>
+      <div id="intro-msg">Shuffling deck & warming up the tables...</div>
+      <button id="skip-btn">ENTER CASINO NOW</button>
+    </div>
+    <canvas id="casino-canvas" width="460" height="480" tabindex="0"></canvas>
+  </div>
 
   <script>
     const canvas = document.getElementById("casino-canvas");
     const ctx = canvas.getContext("2d");
-    const statusEl = document.getElementById("status");
+    const introEl = document.getElementById("intro");
+    const introMsg = document.getElementById("intro-msg");
+    const skipBtn = document.getElementById("skip-btn");
 
-    // Offscreen buffer for flicker-free tracer(0,0) -> update()
     const buf = document.createElement("canvas");
     buf.width = 460;
     buf.height = 480;
@@ -152,12 +237,29 @@
       if (fn) fn();
     });
 
+    let gameReady = false;
+    let timerDone = false;
+
+    function revealGame() {
+      if (!gameReady) return;
+      introEl.classList.add("fade-out");
+      setTimeout(() => {
+        introEl.style.display = "none";
+        canvas.focus();
+      }, 450);
+    }
+
+    skipBtn.addEventListener("click", revealGame);
+
+    setTimeout(() => {
+      timerDone = true;
+      if (gameReady) revealGame();
+    }, 5000);
+
     async function main() {
       try {
         const pyodide = await loadPyodide();
-        statusEl.textContent = "Loading Quantum Casino script...";
 
-        // Inject custom turtle module backed by HTML5 Canvas
         await pyodide.runPythonAsync(`
 import sys, types, js
 from pyodide.ffi import create_proxy
@@ -206,12 +308,18 @@ sys.modules["turtle"] = turtle_mod
 
         const response = await fetch("./main.py");
         const code = await response.text();
-        statusEl.style.display = "none";
-        canvas.focus();
         await pyodide.runPythonAsync(code);
+
+        gameReady = true;
+        introMsg.textContent = "Tables ready!";
+        skipBtn.style.display = "inline-block";
+
+        if (timerDone) {
+          revealGame();
+        }
       } catch (err) {
-        statusEl.style.color = "#f87171";
-        statusEl.textContent = "Error loading game: " + err.message;
+        introMsg.style.color = "#f87171";
+        introMsg.textContent = "Error loading game: " + err.message;
         console.error(err);
       }
     }
