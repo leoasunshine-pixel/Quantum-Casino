@@ -5,111 +5,242 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quantum Casino 4.0</title>
   <style>
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: #090d16;
+      background: radial-gradient(circle at 50% 30%, #111827 0%, #030712 100%);
       color: #fde047;
-      font-family: Arial, sans-serif;
+      font-family: 'Arial Black', Impact, Arial, sans-serif;
       display: flex;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
       user-select: none;
+      overflow: hidden;
     }
+
     .stage {
       position: relative;
       width: 460px;
       height: 480px;
+      border-radius: 12px;
+      box-shadow: 0 0 50px rgba(251, 191, 36, 0.25), 0 20px 60px rgba(0, 0, 0, 0.9);
     }
-    canvas {
+
+    canvas#casino-canvas {
       border: 3px solid #fbbf24;
-      border-radius: 8px;
-      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.7);
+      border-radius: 12px;
       background: #1c0a04;
       outline: none;
       cursor: pointer;
       display: block;
     }
+
     #intro {
       position: absolute;
       inset: 0;
       border: 3px solid #fbbf24;
-      border-radius: 8px;
-      background: radial-gradient(circle at center, #064e3b 0%, #022c22 70%, #1c0a04 100%);
+      border-radius: 12px;
+      background: radial-gradient(circle at 50% 42%, #065f46 0%, #022c22 55%, #090d16 100%);
+      overflow: hidden;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 24px;
-      box-sizing: border-box;
-      transition: opacity 0.45s ease;
       z-index: 10;
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     }
+
     #intro.fade-out {
       opacity: 0;
+      transform: scale(1.06);
       pointer-events: none;
     }
-    .suits {
-      font-size: 28px;
-      letter-spacing: 10px;
-      margin-bottom: 12px;
-      color: #fbbf24;
+
+    .sunburst {
+      position: absolute;
+      width: 750px;
+      height: 750px;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(251, 191, 36, 0.06) 0deg 10deg,
+        transparent 10deg 20deg
+      );
+      animation: spinRays 18s linear infinite;
+      pointer-events: none;
     }
-    .suits span.red {
-      color: #f43f5e;
+    @keyframes spinRays { to { transform: rotate(360deg); } }
+
+    #fx-canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
     }
-    .title {
-      font-size: 28px;
-      font-weight: bold;
+
+    .marquee-top, .marquee-bottom {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      z-index: 3;
+    }
+    .marquee-top { top: 10px; }
+    .marquee-bottom { bottom: 10px; }
+    .bulb {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fef08a;
+      box-shadow: 0 0 8px #fbbf24, 0 0 14px #f59e0b;
+      animation: chaseBulb 0.8s infinite alternate;
+    }
+    .bulb:nth-child(even) {
+      background: #fb7185;
+      box-shadow: 0 0 8px #f43f5e, 0 0 14px #e11d48;
+      animation-delay: 0.4s;
+    }
+    @keyframes chaseBulb {
+      0% { opacity: 0.35; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1.25); }
+    }
+
+    .chip-emblem {
+      position: relative;
+      z-index: 4;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #dc2626 48%, #fef08a 50%, #fef08a 56%, #991b1b 58%);
+      border: 5px dashed #fef08a;
+      box-shadow: 0 0 25px rgba(251, 191, 36, 0.7), inset 0 0 12px rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
       color: #fef08a;
-      text-shadow: 0 2px 10px rgba(251, 191, 36, 0.4);
-      margin: 0 0 6px;
+      text-shadow: 0 2px 4px #000;
+      margin-bottom: 16px;
+      animation: chipDrop 0.8s cubic-bezier(0.17, 0.89, 0.32, 1.28) forwards, chipFloat 2.4s ease-in-out 0.8s infinite;
     }
-    .subtitle {
-      font-size: 13px;
+    @keyframes chipDrop {
+      0% { opacity: 0; transform: translateY(-90px) rotateY(540deg) scale(0.4); }
+      100% { opacity: 1; transform: translateY(0) rotateY(0deg) scale(1); }
+    }
+    @keyframes chipFloat {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50% { transform: translateY(-7px) rotate(4deg); }
+    }
+
+    .title-wrap {
+      position: relative;
+      z-index: 4;
+      animation: titleSlam 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+    }
+    @keyframes titleSlam {
+      0% { opacity: 0; transform: scale(1.45); letter-spacing: 8px; }
+      100% { opacity: 1; transform: scale(1); letter-spacing: 2px; }
+    }
+
+    .title {
+      font-size: 32px;
+      font-weight: 900;
+      margin: 0;
+      background: linear-gradient(180deg, #ffffff 0%, #fef08a 45%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.6));
+      line-height: 1.05;
+    }
+
+    .version-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 12px;
+      background: linear-gradient(90deg, #b91c1c, #e11d48);
+      border: 1px solid #fef08a;
+      border-radius: 999px;
+      font-family: Arial, sans-serif;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(225, 29, 72, 0.7);
+    }
+
+    .studio {
+      position: relative;
+      z-index: 4;
+      margin: 14px 0 22px;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 3px;
       color: #6ee7b7;
-      margin: 0 0 26px;
-      letter-spacing: 1px;
+      text-transform: uppercase;
+      animation: fadeUp 0.6s ease 0.55s both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
     }
     .bar-wrap {
-      width: 260px;
-      height: 10px;
-      background: #0f172a;
-      border: 1px solid #fbbf24;
+      position: relative;
+      z-index: 4;
+      width: 280px;
+      height: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #fbbf24;
       border-radius: 999px;
       overflow: hidden;
-      margin-bottom: 12px;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.4);
+      margin-bottom: 10px;
     }
     .bar-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #f59e0b, #fef08a);
-      animation: fillBar 5s linear forwards;
+      background: linear-gradient(90deg, #f59e0b, #fef08a, #ffffff, #fbbf24);
+      background-size: 200% 100%;
+      animation: fillBar 5s cubic-bezier(0.25, 0.8, 0.25, 1) forwards, shimmer 1s linear infinite;
     }
-    @keyframes fillBar {
-      from { width: 0%; }
-      to { width: 100%; }
+    @keyframes fillBar { from { width: 0%; } to { width: 100%; } }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
     }
+
     #intro-msg {
+      position: relative;
+      z-index: 4;
+      font-family: Arial, sans-serif;
       font-size: 12px;
-      color: #cbd5e1;
-      min-height: 16px;
-    }
-    #skip-btn {
-      margin-top: 22px;
-      background: #78350f;
-      color: #fef08a;
-      border: 1px solid #fbbf24;
-      border-radius: 4px;
-      padding: 6px 16px;
-      font-size: 11px;
       font-weight: bold;
+      color: #fde68a;
+      min-height: 16px;
+      text-shadow: 0 1px 4px #000;
+    }
+
+    #skip-btn {
+      position: relative;
+      z-index: 4;
+      margin-top: 18px;
+      background: linear-gradient(180deg, #fbbf24, #d97706);
+      color: #1c0a04;
+      border: 2px solid #fef08a;
+      border-radius: 6px;
+      padding: 8px 22px;
+      font-family: 'Arial Black', Arial, sans-serif;
+      font-size: 12px;
+      letter-spacing: 1px;
       cursor: pointer;
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.7);
       display: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
     #skip-btn:hover {
-      background: #92400e;
+      transform: scale(1.07);
+      box-shadow: 0 0 28px rgba(254, 240, 138, 0.95);
     }
   </style>
   <script src="https://jsdelivr.net"></script>
@@ -117,17 +248,66 @@
 <body>
   <div class="stage">
     <div id="intro">
-      <div class="suits">♠ <span class="red">♥</span> ♣ <span class="red">♦</span></div>
-      <h1 class="title">QUANTUM CASINO 4.0</h1>
-      <p class="subtitle">BY QUANTUMSUN • 8 ARCADE GAMES</p>
+      <div class="sunburst"></div>
+      <canvas id="fx-canvas" width="460" height="480"></canvas>
+      <div class="marquee-top" id="m-top"></div>
+      <div class="marquee-bottom" id="m-bot"></div>
+
+      <div class="chip-emblem">777</div>
+
+      <div class="title-wrap">
+        <h1 class="title">QUANTUM<br>CASINO</h1>
+        <div class="version-badge">EDITION 4.0 • 8 GAMES</div>
+      </div>
+
+      <div class="studio">PRESENTED BY QUANTUMSUN</div>
+
       <div class="bar-wrap"><div class="bar-fill"></div></div>
-      <div id="intro-msg">Shuffling deck & warming up the tables...</div>
-      <button id="skip-btn">ENTER CASINO NOW</button>
+      <div id="intro-msg">Shuffling decks & lighting the tables...</div>
+      <button id="skip-btn">ENTER CASINO ▶</button>
     </div>
+
     <canvas id="casino-canvas" width="460" height="480" tabindex="0"></canvas>
   </div>
 
   <script>
+    const mTop = document.getElementById("m-top");
+    const mBot = document.getElementById("m-bot");
+    for (let i = 0; i < 18; i++) {
+      mTop.appendChild(Object.assign(document.createElement("div"), { className: "bulb" }));
+      mBot.appendChild(Object.assign(document.createElement("div"), { className: "bulb" }));
+    }
+
+    const fxCanvas = document.getElementById("fx-canvas");
+    const fctx = fxCanvas.getContext("2d");
+    const suits = ["♠", "♥", "♣", "♦", "$", "★"];
+    const particles = Array.from({ length: 34 }, () => ({
+      x: Math.random() * 460,
+      y: Math.random() * 480,
+      vy: -0.6 - Math.random() * 1.4,
+      vx: (Math.random() - 0.5) * 0.6,
+      size: 10 + Math.random() * 12,
+      char: suits[Math.floor(Math.random() * suits.length)],
+      alpha: 0.15 + Math.random() * 0.45
+    }));
+
+    let introActive = true;
+    function animateIntroFX() {
+      if (!introActive) return;
+      fctx.clearRect(0, 0, 460, 480);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y < -20) { p.y = 500; p.x = Math.random() * 460; }
+        fctx.font = `bold ${p.size}px Arial`;
+        fctx.fillStyle = (p.char === "♥" || p.char === "♦")
+          ? `rgba(251, 113, 133, ${p.alpha})`
+          : `rgba(254, 240, 138, ${p.alpha})`;
+        fctx.fillText(p.char, p.x, p.y);
+      }
+      requestAnimationFrame(animateIntroFX);
+    }
+    animateIntroFX();
     const canvas = document.getElementById("casino-canvas");
     const ctx = canvas.getContext("2d");
     const introEl = document.getElementById("intro");
@@ -155,17 +335,12 @@
       toCanvasX(tx) { return 230 + tx; },
       toCanvasY(ty) { return 240 - ty; },
 
-      setBg(col) {
-        this.bgColor = col;
-        this.clear();
-      },
+      setBg(col) { this.bgColor = col; this.clear(); },
       clear() {
         bctx.fillStyle = this.bgColor;
         bctx.fillRect(0, 0, 460, 480);
       },
-      update() {
-        ctx.drawImage(buf, 0, 0);
-      },
+      update() { ctx.drawImage(buf, 0, 0); },
       goto(tx, ty) {
         const cx1 = this.toCanvasX(this.x);
         const cy1 = this.toCanvasY(this.y);
@@ -181,9 +356,7 @@
           bctx.lineTo(cx2, cy2);
           bctx.stroke();
         }
-        if (this.filling) {
-          this.fillPath.push([cx2, cy2]);
-        }
+        if (this.filling) this.fillPath.push([cx2, cy2]);
         this.x = tx;
         this.y = ty;
       },
@@ -221,9 +394,7 @@
       const rect = canvas.getBoundingClientRect();
       const tx = (e.clientX - rect.left) - 230;
       const ty = 240 - (e.clientY - rect.top);
-      if (window.turtleBridge.clickHandler) {
-        window.turtleBridge.clickHandler(tx, ty);
-      }
+      if (window.turtleBridge.clickHandler) window.turtleBridge.clickHandler(tx, ty);
     });
 
     window.addEventListener("keydown", (e) => {
@@ -232,7 +403,6 @@
       else if (key === "Enter") { key = "Return"; e.preventDefault(); }
       else if (key === "Escape") { key = "Escape"; }
       else if (key.length === 1) { key = key.toLowerCase(); }
-
       const fn = window.turtleBridge.keyHandlers[key];
       if (fn) fn();
     });
@@ -244,9 +414,10 @@
       if (!gameReady) return;
       introEl.classList.add("fade-out");
       setTimeout(() => {
+        introActive = false;
         introEl.style.display = "none";
         canvas.focus();
-      }, 450);
+      }, 600);
     }
 
     skipBtn.addEventListener("click", revealGame);
@@ -259,7 +430,7 @@
     async function main() {
       try {
         if (typeof loadPyodide === "undefined") {
-          throw new Error("Could not reach Pyodide CDN (check school/network filter).");
+          throw new Error("Pyodide CDN blocked on this network.");
         }
         const pyodide = await loadPyodide({
           indexURL: "https://jsdelivr.net"
@@ -316,15 +487,13 @@ sys.modules["turtle"] = turtle_mod
         await pyodide.runPythonAsync(code);
 
         gameReady = true;
-        introMsg.textContent = "Tables ready!";
+        introMsg.textContent = "JACKPOT READY • ALL 8 TABLES LIVE!";
         skipBtn.style.display = "inline-block";
 
-        if (timerDone) {
-          revealGame();
-        }
+        if (timerDone) revealGame();
       } catch (err) {
-        introMsg.style.color = "#f87171";
-        introMsg.textContent = "Error loading game: " + err.message;
+        introMsg.style.color = "#fb7185";
+        introMsg.textContent = "Error: " + err.message;
         console.error(err);
       }
     }
