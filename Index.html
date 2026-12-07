@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Quantum Casino</title>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body {
+      margin: 0;
+      background: #120804;
+      color: #eee;
+      font-family: system-ui, sans-serif;
+      display: grid;
+      place-items: center;
+      height: 100vh;
+    }
+    #game {
+      border: 2px solid #d97706;
+      background: #1c0a04;
+    }
+    p {
+      margin: 8px 0 0;
+      font-size: 12px;
+      color: #999;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div>
+    <div id="game"></div>
+    <p>click screen first • space: action • esc: lobby • p: pit boss</p>
+  </div>
+
+  <script>
+    fetch("main.py")
+      .then(r => r.text())
+      .then(code => {
+        Sk.configure({
+          output: () => {},
+          read: f => {
+            if (!Sk.builtinFiles || !Sk.builtinFiles.files[f]) throw "Missing file: " + f;
+            return Sk.builtinFiles.files[f];
+          }
+        });
+        Sk.TurtleGraphics = { target: "game", width: 460, height: 480 };
+        Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("<stdin>", false, code, true));
+      });
+  </script>
+</body>
+</html>
