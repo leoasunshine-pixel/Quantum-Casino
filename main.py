@@ -2299,6 +2299,183 @@ def _bind_controls():
 _bind_controls()
 home()
 screen.ontimer(_auto_mp_sync, 2500)
+# ==============================================================================
+# QUANTUM CASINO 4.0 — FULL-SCREEN EXQUISITE VEGAS STAGE & HD TEXT ADDON
+# (Paste at the very tippy end of main.py — overrides rendering & scales cleanly)
+# ==============================================================================
+def _init_fullscreen_viewport():
+    w, h = 920, 760
+    if IS_WEB:
+        try:
+            import js
+            vw = int(getattr(js.window, "innerWidth", 920) or 920)
+            vh = int(getattr(js.window, "innerHeight", 760) or 760)
+            w = max(640, vw - 16)
+            h = max(540, vh - 16)
+            screen.setup(width=w, height=h)
+        except Exception:
+            screen.setup(width=w, height=h)
+    else:
+        try:
+            screen.setup(width=1.0, height=1.0)
+            w = max(800, int(screen.window_width() or 960))
+            h = max(640, int(screen.window_height() or 780))
+        except Exception:
+            screen.setup(width=w, height=h)
+
+    sx = w / 460.0
+    sy = h / 480.0
+    return sx, sy, min(sx, sy)
+
+_SX, _SY, _SF = _init_fullscreen_viewport()
+
+def _tx(x):
+    return x * _SX
+
+def _ty(y):
+    return y * _SY
+
+def put(txt, x, y, col="white", sz=12, shadow=True):
+    px, py = _tx(x), _ty(y)
+    fsz = max(9, int(round(sz * _SF * 0.88)))
+    if shadow and col not in ("#0f172a", "#020617", "#78350f"):
+        pen.goto(px + 2, py - 2)
+        pen.color("#020617")
+        pen.write(txt, align="center", font=("Arial", fsz, "bold"))
+    pen.goto(px, py)
+    pen.color(col)
+    pen.write(txt, align="center", font=("Arial", fsz, "bold"))
+
+def draw_rect(x, y, w, h, fill, border="white", lw=1):
+    cx, cy = _tx(x), _ty(y)
+    hw, hh = (w * _SX) / 2.0, (h * _SY) / 2.0
+    pen.pensize(max(1, int(round(lw * min(_SF, 1.8)))))
+    pen.goto(cx - hw, cy + hh)
+    pen.color(border, fill)
+    pen.begin_fill()
+    pen.pendown()
+    pen.goto(cx + hw, cy + hh)
+    pen.goto(cx + hw, cy - hh)
+    pen.goto(cx - hw, cy - hh)
+    pen.goto(cx - hw, cy + hh)
+    pen.end_fill()
+    pen.penup()
+    pen.pensize(1)
+
+def draw_bevel_panel(x, y, w, h, fill, hi_col, lo_col, border="#fbbf24", lw=2):
+    draw_rect(x + 2, y - 3, w, h, "#020617", "#020617", lw=1)
+    draw_rect(x, y, w, h, lo_col, border, lw=lw)
+    draw_rect(x, y + h * 0.16, w - 4, h * 0.52, fill, fill, lw=1)
+    cx, cy = _tx(x), _ty(y)
+    hw, hh = (w * _SX) / 2.0, (h * _SY) / 2.0
+    pen.color(hi_col)
+    pen.pensize(2)
+    pen.goto(cx - hw + 6, cy + hh - 3)
+    pen.pendown()
+    pen.goto(cx + hw - 6, cy + hh - 3)
+    pen.penup()
+    pen.pensize(1)
+
+def _draw_hd_chandelier(cx, cy):
+    draw_rect(cx, cy + 16, 4, 14, "#fbbf24", "#fef08a", lw=1)
+    draw_bevel_panel(cx, cy + 8, 64, 8, "#d97706", "#fef08a", "#78350f", "#fef08a", lw=1)
+    for dx, dy, sz in [(-26, 0, 6), (-13, -3, 7), (0, -5, 8), (13, -3, 7), (26, 0, 6)]:
+        pen.color("#fbbf24")
+        pen.pensize(2)
+        pen.goto(_tx(cx), _ty(cy + 6))
+        pen.pendown()
+        pen.goto(_tx(cx + dx), _ty(cy + dy))
+        pen.penup()
+        draw_rect(cx + dx, cy + dy - 3, sz + 5, sz + 5, "#0284c7", "#38bdf8", lw=1)
+        draw_rect(cx + dx, cy + dy - 3, sz, sz, "#e0f2fe", "#ffffff", lw=1)
+
+def begin_frame():
+    buttons.clear()
+    pen.clear()
+    state["space_fn"] = None
+    state["s_fn"] = None
+    state["d_fn"] = None
+
+    gold_mode = state.get("gold_theme", False)
+    felt_col = "#78350f" if gold_mode else "#064e3b"
+    felt_hi = "#92400e" if gold_mode else "#047857"
+    trim_col = "#fef08a" if gold_mode else "#fbbf24"
+
+    # Full-Screen Obsidian Cabinet + Mahogany Frame + Plush Velvet Felt
+    draw_rect(0, 0, 460, 480, "#030712", trim_col, lw=4)
+    draw_rect(0, 0, 446, 466, "#451a03", "#d97706", lw=3)
+    draw_rect(0, 0, 430, 450, felt_col, "#022c22", lw=2)
+
+    # Diamond-Tufted Velvet Felt Stitching
+    pen.color(felt_hi)
+    pen.pensize(1)
+    for offset in (-120, 0, 120):
+        pen.goto(_tx(offset - 60), _ty(130))
+        pen.pendown()
+        pen.goto(_tx(offset + 60), _ty(-175))
+        pen.penup()
+        pen.goto(_tx(offset + 60), _ty(130))
+        pen.pendown()
+        pen.goto(_tx(offset - 60), _ty(-175))
+        pen.penup()
+
+    # Royal Indigo & Gold Marquee Arch + Inner Spotlight Glow
+    draw_bevel_panel(0, 198, 418, 38, "#1e1b4b", "#6366f1", "#090d16", trim_col, lw=2)
+    draw_rect(0, 198, 400, 28, "#17153b", "#818cf8", lw=1)
+
+    if state.get("current_game") == "Casino Floor":
+        _draw_hd_chandelier(0, 138)
+
+    # 13 Illuminated Marquee Bulbs with Brass Halos
+    bulb_colors = ["#f43f5e", "#38bdf8", "#34d399", "#fbbf24", "#a855f7"]
+    for i in range(13):
+        bx = -192 + i * 32
+        b_col = random.choice(bulb_colors) if state.get("disco_mode") else ("#fef08a" if i % 2 == 0 else "#f59e0b")
+        draw_rect(bx, 218, 9, 9, "#78350f", "#d97706", lw=1)
+        draw_rect(bx, 218, 5, 5, b_col, "#ffffff", lw=1)
+        draw_rect(bx, -218, 9, 9, "#78350f", "#d97706", lw=1)
+        draw_rect(bx, -218, 5, 5, b_col, "#ffffff", lw=1)
+
+    # Mahogany & Brass Side Rails + Corner Suit Filigree
+    draw_rect(-210, 0, 8, 366, "#78350f", trim_col, lw=1)
+    draw_rect(210, 0, 8, 366, "#78350f", trim_col, lw=1)
+    for fx, fy, sym in [(-196, 184, "\u2660"), (196, 184, "\u2665"), (-196, -196, "\u2666"), (196, -196, "\u2663")]:
+        draw_rect(fx, fy + 4, 18, 18, "#0f172a", "#fbbf24", lw=1)
+        put(sym, fx, fy - 4, "#fef08a", 9, shadow=False)
+
+    # Interactive Card Shoe & Stacked Chips
+    draw_bevel_panel(184, 134, 32, 38, "#1e293b", "#60a5fa", "#020617", "#38bdf8", lw=2)
+    put("SHOE", 184, 128, "#e0f2fe", 6, shadow=False)
+    buttons.append((168, 200, 114, 154, _secret_shoe_click))
+
+    draw_chip(-184, 138, "#dc2626", "#fef08a")
+    draw_chip(-184, 131, "#2563eb", "#fef08a")
+    buttons.append((-198, -170, 118, 150, _secret_chip_click))
+
+    # Felt Fine-Print Easter Egg
+    put("QUANTUM CASINO \u2022 VIP HIGH-STAKES FLOOR", 0, -203, "#34d399" if not gold_mode else "#fef08a", 6, shadow=False)
+    buttons.append((-125, 125, -211, -193, _secret_felt_click))
+
+    # Glossy Glass Crown HUD Bar
+    rank_name, rank_col = get_vip_rank()
+    draw_bevel_panel(0, 162, 394, 26, "#0f172a", "#475569", "#020617", trim_col, lw=2)
+    put(f"COINS: {state['coins']:,}", -128, 156, "#fbbf24", 9)
+    put(f"\u2605 {rank_name}", 0, 156, rank_col, 8)
+    put(f"STREAK: {state['streak']} ({fever_mult()}x)", 128, 156, "#f43f5e" if fever_mult() > 1 else "#6ee7b7", 8)
+    buttons.append((-68, 68, 149, 175, _secret_crown_click))
+
+def on_click(x, y):
+    if state["busy"]:
+        return
+    lx, ly = x / _SX, y / _SY
+    for x1, x2, y1, y2, fn in reversed(buttons):
+        if x1 <= lx <= x2 and y1 <= ly <= y2:
+            if fn:
+                fn()
+            return
+
+screen.onclick(on_click)
+home()
 
 if not IS_WEB:
     turtle.mainloop()
