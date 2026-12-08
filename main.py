@@ -2214,23 +2214,60 @@ def _bind_controls():
             screen.onkey(lambda c=ch: on_word_key(c), ch)
             screen.onkey(lambda c=ch: on_word_key(c), ch.upper())
 
-# --- POST-BUILD BUGFIX PATCH (PASTE RIGHT BEFORE _bind_controls()) ---
+# --- GRAND VEGAS FLOOR, VIP BAR & MULTIPLAYER LOBBY UPGRADE ---
 
-# Fix 1: Check top-most drawn buttons first so overlapping UI never steals clicks
-def on_click(x, y):
-    if state["busy"]:
-        return
-    for x1, x2, y1, y2, fn in reversed(buttons):
-        if x1 <= x <= x2 and y1 <= y <= y2:
-            if fn:
-                fn()
-            return
+def draw_vegas_stage(compact=False):
+    felt_col = "#78350f" if state.get("gold_theme") else "#064e3b"
+    trim_col = "#fef08a" if state.get("gold_theme") else "#fbbf24"
+    draw_rect(0, 0, 448, 468, "#050811", trim_col, lw=4)
+    draw_rect(0, 0, 432, 452, felt_col, "#022c22", lw=2)
+
+    # Grand Neon Marquee Arch & Chandelier Bulbs
+    draw_bevel_panel(0, 198, 412, 34, "#1e1b4b", "#4338ca", "#090d16", trim_col, lw=2)
+    bulb_colors = ["#f43f5e", "#38bdf8", "#34d399", "#fbbf24", "#a855f7"]
+    for i in range(13):
+        bx = -192 + i * 32
+        b_col = random.choice(bulb_colors) if state.get("disco_mode") else ("#fef08a" if i % 2 == 0 else "#f59e0b")
+        draw_rect(bx, 216, 6, 6, b_col, "#020617", lw=1)
+        draw_rect(bx, -216, 6, 6, b_col, "#020617", lw=1)
+
+    # Gold Casino Railings & Corner Props
+    draw_rect(-208, 0, 6, 360, "#d97706", "#fef08a", lw=1)
+    draw_rect(208, 0, 6, 360, "#d97706", "#fef08a", lw=1)
+
+    # Interactive Card Shoe & Chip Stack
+    draw_rect(186, 134, 30, 38, "#1e293b", "#38bdf8", lw=2)
+    put("SHOE", 186, 128, "#38bdf8", 6, shadow=False)
+    buttons.append((170, 202, 114, 154, _secret_shoe_click))
+
+    draw_chip(-186, 134, "#dc2626", "#fef08a")
+    buttons.append((-200, -172, 120, 148, _secret_chip_click))
+
+    # Felt Fine-Print Easter Egg
+    put("QUANTUM CASINO • ALL BETS FINAL", 0, -202, "#10b981" if not state.get("gold_theme") else "#fbbf24", 6, shadow=False)
+    buttons.append((-115, 115, -210, -192, _secret_felt_click))
+
+    # Crown HUD Bar
+    rank_name, rank_col = get_vip_rank()
+    draw_bevel_panel(0, 162, 392, 26, "#0f172a", "#334155", "#020617", trim_col, lw=1)
+    put(f"COINS: {state['coins']:,}", -128, 156, "#fbbf24", 9)
+    put(f"\u2605 {rank_name}", 0, 156, rank_col, 8)
+    put(f"STREAK: {state['streak']} ({fever_mult()}x)", 128, 156, "#f43f5e" if fever_mult() > 1 else "#6ee7b7", 8)
+    buttons.append((-68, 68, 149, 175, _secret_crown_click))
 
 
-# Fix 2: Move wager bar up slightly (y=-152) with larger hitboxes & clean spacing
+def begin_frame():
+    buttons.clear()
+    pen.clear()
+    state["space_fn"] = None
+    state["s_fn"] = None
+    state["d_fn"] = None
+    draw_vegas_stage()
+
+
 def top_bar(title, show_bets=False, refresh_fn=None):
     begin_frame()
-    put(title, 0, 184, "#fbbf24", 11)
+    put(title, 0, 191, "#fef08a", 11)
 
     if show_bets and refresh_fn:
         put("WAGER:", -162, -158, "#cbd5e1", 8)
@@ -2243,95 +2280,164 @@ def top_bar(title, show_bets=False, refresh_fn=None):
             btn(lbl, bx, -152, 46, 26, col, lambda v=val, rf=refresh_fn: set_bet(v, rf), 8, bd)
 
 
-# Fix 3: Move toast banner to upper-middle (y=118) so it NEVER covers bottom buttons
-def end_frame():
-    if state.get("toast_frames", 0) > 0 and state.get("toast"):
-        draw_bevel_panel(0, 118, 354, 24, "#7c2d12", "#fbbf24", "#431407", "#fef08a", lw=2)
-        put(state["toast"], 0, 112, "#fef08a", 8)
-        state["toast_frames"] -= 1
+def open_bar(msg="Welcome to the Neon Velvet Bar! Order a drink or tip Dealer Eva."):
+    if state["busy"]:
+        return
+    top_bar("NEON VELVET VIP BAR")
 
-    if state.get("pending_win_fx", 0) > 0:
-        for _ in range(16):
-            cx = random.randint(-165, 165)
-            cy = random.randint(-125, 130)
-            draw_chip(cx, cy, random.choice(["#fbbf24", "#059669", "#2563eb"]), "#fef08a")
-        state["pending_win_fx"] = 0
+    # Visual Mahogany & Neon Bar Counter
+    draw_bevel_panel(0, 56, 386, 118, "#1e1b4b", "#312e81", "#090d16", "#f472b6", lw=2)
+    draw_bevel_panel(0, 14, 386, 24, "#78350f", "#d97706", "#451a03", "#fbbf24", lw=2)
+    put("BARTENDER & DEALER EVA", 0, 96, "#f472b6", 9)
 
-    screen.update()
+    # Glass & Favor Display
+    fav = state.get("dealer_fav", 10)
+    perk = "+15% ALL WINS" if fav >= 100 else ("+5% ALL WINS" if fav >= 50 else "50% Favor = +5% Wins")
+    put(f"GLASS: {state.get('drink_name', 'Water')} (#{state.get('drinks', 0)})", -92, 66, "#38bdf8", 8)
+    put(f"EVA FAVOR: {fav}% ({perk})", 92, 66, "#34d399", 8)
+
+    # Drink Menu Cards
+    drinks_menu = [
+        ("TONIC (15c)", -126, "#0284c7"),
+        ("COCKTAIL (15c)", 0, "#7c3aed"),
+        ("GOLD RESERVE (15c)", 126, "#d97706"),
+    ]
+    for lbl, dx, dcol in drinks_menu:
+        btn(lbl, dx, 38, 116, 24, dcol, lambda: _bar_order_drink(), 7, "#fef08a")
+
+    # Active Quest & Feedback Box
+    draw_bevel_panel(0, -42, 386, 68, "#0f172a", "#334155", "#020617", "#38bdf8", lw=1)
+    q = state.get("active_quest")
+    q_txt = f"QUEST: {q['desc']} ({q['prog']}/{q['goal']}) -> +{q['reward']}c" if q else "NO ACTIVE QUEST — Talk to a Passerby at the Bar!"
+    put(q_txt, 0, -24, "#34d399" if q else "#94a3b8", 7)
+    put(msg[:58], 0, -46, "#fef08a", 7)
+    if len(msg) > 58:
+        put(msg[58:116], 0, -62, "#fef08a", 7)
+
+    btn("TIP EVA (25c)", -126, -106, 116, 30, "#be185d", lambda: _bar_tip_dealer(), 8, "#fef08a")
+    btn("PASSERBY", 0, -106, 116, 30, "#0284c7", lambda: _bar_passerby(), 8)
+    btn("VAULT SAFE", 126, -106, 116, 30, "#d97706", lambda: open_vault_safe(), 8)
+
+    btn("BACK TO CASINO FLOOR", 0, -154, 240, 30, "#475569", lambda: home(), 9)
+    end_frame()
 
 
-# Fix 4: Reset abandoned game states on Lobby return & allow reload under 10 coins
-_orig_home = home
+def _bar_order_drink():
+    if state["coins"] < 15:
+        open_bar("Need 15c for a drink at the VIP Bar!")
+        return
+    state["coins"] -= 15
+    state["drinks"] = state.get("drinks", 0) + 1
+    d = state["drinks"]
+    for req, dname in DRINK_TIERS:
+        if d >= req:
+            state["drink_name"] = dname
+            break
+    for req, k in [(5, "drink_5"), (10, "drink_10"), (20, "drink_20"), (50, "drink_50")]:
+        if d >= req:
+            unlock_achievement(k)
+    state["dealer_fav"] = min(100, state.get("dealer_fav", 10) + 3)
+    save_state()
+    play_sfx("win")
+    open_bar(f"Poured {state['drink_name']} (#{d})! +3% Dealer Favor!")
+
+
+def _bar_tip_dealer():
+    if state["coins"] < 25:
+        open_bar("Need 25c to tip Dealer Eva!")
+        return
+    state["coins"] -= 25
+    state["tips_given"] = state.get("tips_given", 0) + 1
+    gain = 16 if "velvet" in state.get("charms", []) else 8
+    state["dealer_fav"] = min(100, state.get("dealer_fav", 10) + gain)
+    _advance_floor_events_and_quests(tipped=True)
+    check_all_achievements()
+    save_state()
+    play_sfx("win")
+    open_bar(f"Dealer Eva smiles! (+{gain}% Favor -> {state['dealer_fav']}%)")
+
+
+def _bar_passerby():
+    state["passersby_met"] = state.get("passersby_met", 0) + 1
+    who, line = random.choice(PASSERSBY_QUOTES)
+    if not state.get("active_quest") and random.random() < 0.65:
+        qtype, desc, goal, reward, fav = random.choice(QUEST_TEMPLATES)
+        state["active_quest"] = {"type": qtype, "desc": desc, "prog": 0, "goal": goal, "reward": reward, "fav": fav}
+        msg = f"{who}: '{line}' [QUEST: {desc}]"
+    else:
+        msg = f"{who}: '{line}'"
+    check_all_achievements()
+    save_state()
+    play_sfx("click")
+    open_bar(msg)
 
 
 def home(msg=None):
-    bj["on"] = False
-    crash["on"] = False
-    mines["on"] = False
-    balloon["on"] = False
+    if state["busy"]:
+        return
+    bj["on"] = crash["on"] = mines["on"] = balloon["on"] = False
     if 0 < state["coins"] < state["bet"]:
         state["bet"] = state["coins"]
     elif state["coins"] >= 10 and state["bet"] <= 0:
         state["bet"] = 10
-    _orig_home(msg)
 
+    begin_frame()
+    put("\u2660 QUANTUM CASINO 4.0 \u2665", 0, 191, "#fef08a", 12)
 
-def reload_coins():
-    if state["busy"] or state["coins"] >= 10:
-        return
-    state["coins"] = 100
-    state["bet"] = 10
-    unlock_achievement("reloader")
-    save_state()
-    play_sfx("win")
-    home("House credit approved! +100 Reload Coins!")
+    # Live Multiplayer & Event Marquee Strip
+    ev = state.get("floor_event", "NORMAL FLOOR")
+    ev_col = "#34d399" if ev != "NORMAL FLOOR" else "#38bdf8"
+    put(f"ROOM #{mp_state['room']} ({mp_state['online_count']} LIVE)  •  {ev}", 0, 128, ev_col, 7)
 
+    # 7 Casino Tables (2 Clean Rows)
+    btn("SLOTS", -142, 92, 86, 32, "#dc2626", lambda: open_slots(), 8, "#fbbf24")
+    btn("ROULETTE", -48, 92, 86, 32, "#059669", lambda: open_roulette(), 8, "#fbbf24")
+    btn("BLACKJACK", 48, 92, 86, 32, "#2563eb", lambda: open_bj(), 8, "#fbbf24")
+    btn("CRASH", 142, 92, 86, 32, "#d97706", lambda: open_crash(), 8, "#fbbf24")
 
-# Fix 5: Ensure Roulette always keeps its LOBBY button after spinning
-_orig_spin_roulette = spin_roulette
+    btn("MINES", -142, 52, 86, 32, "#7c3aed", lambda: open_mines(), 8, "#fbbf24")
+    btn("DICE 7", -48, 52, 86, 32, "#0d9488", lambda: open_dice(), 8, "#fbbf24")
+    btn("HI-LO", 48, 52, 86, 32, "#be185d", lambda: open_hilo(), 8, "#fbbf24")
+    btn("BALLOON", 142, 52, 86, 32, "#0284c7", lambda: open_balloon(), 8, "#fbbf24")
 
+    # Prominent VIP Bar, Multiplayer Lobby, Wheel & Relics Row
+    btn("\U0001f378 VIP BAR", -142, 8, 86, 34, "#be185d", lambda: open_bar(), 8, "#fef08a")
+    btn("\U0001f310 MP LOBBY", -48, 8, 86, 34, "#0369a1", open_multiplayer, 8, "#fef08a")
+    btn("VIP WHEEL", 48, 8, 86, 34, "#16a34a" if state.get("wheel_ready") else "#334155", lambda: open_wheel(), 8, "#fef08a")
+    btn("RELICS", 142, 8, 86, 34, "#7c3aed", lambda: open_relic_shop(), 8, "#fef08a")
 
-def spin_roulette(choice):
-    _orig_spin_roulette(choice)
-    btn("LOBBY", 156, 184, 68, 22, "#475569", lambda: home(), 7)
+    # Live Multiplayer Rivals & Chat Ticker Box right on the Main Floor
+    draw_bevel_panel(0, -56, 390, 74, "#0f172a", "#334155", "#020617", "#38bdf8", lw=1)
+    top_rival = max(mp_state["rivals"], key=lambda r: r["coins"])
+    last_sender, last_chat, last_col = mp_state["chat_log"][-1]
+    put(f"LIVE RIVAL: {top_rival['name']} ({top_rival['coins']:,}c • {top_rival['status']})", 0, -36, "#fbbf24", 7)
+    put(f"[{last_sender}]: {last_chat}", 0, -56, last_col, 7, shadow=False)
+    banner = msg if msg else state.get("pit_msg", "PIT BOSS: 'Place your bets!'")
+    put(banner[:56], 0, -76, "#fef08a", 7)
+
+    # Bottom Utility & Reload Bar
+    btn("TOP 10", -142, -116, 86, 28, "#b45309", open_world_leaderboard, 8)
+    btn("TROPHIES", -48, -116, 86, 28, "#d97706", open_achievements, 8)
+    btn("VAULT", 48, -116, 86, 28, "#78350f", lambda: open_vault_safe(), 8)
+    btn("STATS", 142, -116, 86, 28, "#334155", open_stats, 8)
+
+    if state["coins"] < 10:
+        btn("LOW COINS? RELOAD +100", 0, -158, 250, 30, "#16a34a", reload_coins, 9, "#fef08a")
+    else:
+        put("[SPACE] Action  •  [S] Cash/Stand  •  [D] Double/Pump", 0, -162, "#94a3b8", 7)
+
     end_frame()
 
 
-# Fix 6: Forward 's', 'd', 'i' to both action hotkeys AND secret word buffer
-def _bind_controls():
-    screen.onclick(on_click)
-    screen.listen()
+def on_click(x, y):
+    if state["busy"]:
+        return
+    for x1, x2, y1, y2, fn in reversed(buttons):
+        if x1 <= x <= x2 and y1 <= y <= y2:
+            if fn:
+                fn()
+            return
 
-    def _on_s():
-        if state.get("s_fn") and not state["busy"]:
-            state["s_fn"]()
-        on_word_key("s")
-
-    def _on_d():
-        if state.get("d_fn") and not state["busy"]:
-            state["d_fn"]()
-        on_word_key("d")
-
-    def _on_i():
-        on_word_key("i")
-        if not state["busy"] and not (bj["on"] or crash["on"] or mines["on"] or balloon["on"]):
-            egg_dev_stats()
-
-    screen.onkey(lambda: state["space_fn"]() if state.get("space_fn") and not state["busy"] else None, "space")
-    screen.onkey(_on_s, "s")
-    screen.onkey(_on_s, "S")
-    screen.onkey(_on_d, "d")
-    screen.onkey(_on_d, "D")
-    screen.onkey(_on_i, "i")
-    screen.onkey(_on_i, "I")
-
-    for digit in "0123456789":
-        screen.onkey(lambda d=digit: on_secret_key(d), digit)
-
-    for ch in "abcdefghijklmnopqrstuvwxyz":
-        if ch not in ("s", "d", "i"):
-            screen.onkey(lambda c=ch: on_word_key(c), ch)
-            screen.onkey(lambda c=ch: on_word_key(c), ch.upper())
 
 _bind_controls()
 home()
