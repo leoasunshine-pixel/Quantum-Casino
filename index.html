@@ -243,7 +243,12 @@
       box-shadow: 0 0 28px rgba(254, 240, 138, 0.95);
     }
   </style>
-  <script>     const cdnBase = "https://cdn." + "jsdelivr.net" + "/pyodide/v0.26.4/full/";     const s = document.createElement("script");     s.src = cdnBase + "pyodide.js";     document.head.appendChild(s);   </script>
+  <script>
+    const cdnBase = "https://cdn." + "jsdelivr.net" + "/pyodide/v0.26.4/full/";
+    const s = document.createElement("script");
+    s.src = cdnBase + "pyodide.js";
+    document.head.appendChild(s);
+  </script>
 </head>
 <body>
   <div class="stage">
@@ -330,7 +335,7 @@
       filling: false,
       fillPath: [],
       clickHandler: null,
-      keyHandlers: {},
+      dispatchKey: null,
 
       toCanvasX(tx) { return 230 + tx; },
       toCanvasY(ty) { return 240 - ty; },
@@ -403,8 +408,9 @@
       else if (key === "Enter") { key = "Return"; e.preventDefault(); }
       else if (key === "Escape") { key = "Escape"; }
       else if (key.length === 1) { key = key.toLowerCase(); }
-      const fn = window.turtleBridge.keyHandlers[key];
-      if (fn) fn();
+      if (window.turtleBridge.dispatchKey) {
+        window.turtleBridge.dispatchKey(key);
+      }
     });
 
     let gameReady = false;
@@ -436,7 +442,6 @@
           indexURL: cdnBase
         });
 
-
         await pyodide.runPythonAsync(`
 import sys, types, js
 from pyodide.ffi import create_proxy
@@ -444,6 +449,9 @@ from pyodide.ffi import create_proxy
 turtle_mod = types.ModuleType("turtle")
 
 class _Screen:
+    def __init__(self):
+        self._keys = {}
+        js.turtleBridge.dispatchKey = create_proxy(lambda k: self._keys[str(k)]() if str(k) in self._keys else None)
     def title(self, t): js.document.title = str(t)
     def setup(self, width=460, height=480): pass
     def bgcolor(self, col): js.turtleBridge.setBg(str(col))
@@ -452,8 +460,8 @@ class _Screen:
     def listen(self): pass
     def onclick(self, fn):
         js.turtleBridge.clickHandler = create_proxy(fn)
-       def onkey(self, fn, key):
-        setattr(js.turtleBridge.keyHandlers, str(key), create_proxy(fn))
+    def onkey(self, fn, key):
+        self._keys[str(key)] = fn
     def ontimer(self, fn, ms):
         js.setTimeout(create_proxy(fn), int(ms))
 
