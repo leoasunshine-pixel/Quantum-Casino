@@ -1495,8 +1495,8 @@ def home(msg=None):
     btn("BALLOON", 142, 52, 86, 32, "#0284c7", lambda: open_balloon(), 8, "#fbbf24")
 
     # VIP Bar, Multiplayer Lobby, Wheel & Relics Row
-    btn("\U0001f378 VIP BAR", -142, 8, 86, 34, "#be185d", lambda: open_bar(), 8, "#fef08a")
-    btn("\U0001f310 MP LOBBY", -48, 8, 86, 34, "#0369a1", open_multiplayer, 8, "#fef08a")
+    btn("VIP BAR", -142, 8, 86, 34, "#be185d", lambda: open_bar(), 8, "#fef08a")
+    btn("MP LOBBY", -48, 8, 86, 34, "#0369a1", open_multiplayer, 8, "#fef08a")
     btn("VIP WHEEL", 48, 8, 86, 34, "#16a34a" if state.get("wheel_ready") else "#334155", lambda: open_wheel(), 8, "#fef08a")
     btn("RELICS", 142, 8, 86, 34, "#7c3aed", lambda: open_relic_shop(), 8, "#fef08a")
 
@@ -2300,12 +2300,12 @@ _bind_controls()
 home()
 screen.ontimer(_auto_mp_sync, 2500)
 # ==============================================================================
-# QUANTUM CASINO 4.0 — RETINA 2X CRISP HD GRAPHICS & RAZOR-SHARP TEXT ADDON
-# (Paste at the very tippy end of main.py — fixes canvas blurriness completely!)
+# QUANTUM CASINO 4.0 — AUTO-FIT CRISP HD GRAPHICS & RAZOR-SHARP TEXT ADDON
 # ==============================================================================
-_SCALE = 2.0
-screen.setup(width=int(460 * _SCALE), height=int(480 * _SCALE))
+screen.setup(width=460, height=480)
+_SCALE = 1.0
 screen.bgcolor("#050811")
+
 
 def put(txt, x, y, col="white", sz=12, shadow=True):
     px, py = x * _SCALE, y * _SCALE
