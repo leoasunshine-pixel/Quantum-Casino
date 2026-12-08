@@ -2369,6 +2369,159 @@ def reset_all():
     state["bet"] = 10
     save_state()
     home("Bankroll reset to 100 (Trophies & Relics kept)!")
+# --- FRAME RENDERING, TOP BAR & SECRET EASTER EGG HANDLERS ---
+def begin_frame():
+    buttons.clear()
+    pen.clear()
+    state["space_fn"] = None
+    state["s_fn"] = None
+    state["d_fn"] = None
+
+    # Felt & Trim Theme (Supports 24K Gold & Disco Easter Eggs)
+    felt_col = "#78350f" if state.get("gold_theme") else "#064e3b"
+    trim_col = "#fef08a" if state.get("gold_theme") else "#fbbf24"
+    draw_rect(0, 0, 444, 464, felt_col, trim_col, lw=4)
+    draw_rect(0, 0, 428, 448, felt_col, "#022c22", lw=2)
+
+    # Marquee Ceiling Bulbs
+    bulb_colors = ["#f43f5e", "#38bdf8", "#34d399", "#fbbf24", "#a855f7"]
+    for i in range(11):
+        bx = -190 + i * 38
+        b_col = random.choice(bulb_colors) if state.get("disco_mode") else ("#fef08a" if i % 2 == 0 else "#f59e0b")
+        draw_rect(bx, 214, 7, 7, b_col, "#020617", lw=1)
+        draw_rect(bx, -214, 7, 7, b_col, "#020617", lw=1)
+
+    # Interactive Corner Card Shoe (Secret Easter Egg)
+    draw_rect(182, 128, 34, 44, "#1e293b", "#38bdf8", lw=2)
+    put("SHOE", 182, 122, "#38bdf8", 6, shadow=False)
+    buttons.append((165, 199, 106, 150, _secret_shoe_click))
+
+    # Interactive Felt Fine-Print & Crown Emblem
+    put("QUANTUM CASINO • ALL BETS FINAL", 0, -198, "#059669" if not state.get("gold_theme") else "#fbbf24", 6, shadow=False)
+    buttons.append((-110, 110, -206, -188, _secret_felt_click))
+
+    # Top Header HUD: Coins, VIP Rank & Streak
+    rank_name, rank_col = get_vip_rank()
+    draw_bevel_panel(0, 150, 384, 26, "#0f172a", "#334155", "#020617", trim_col, lw=1)
+    put(f"COINS: {state['coins']:,}", -126, 144, "#fbbf24", 9)
+    put(f"★ {rank_name}", 0, 144, rank_col, 8)
+    put(f"STREAK: {state['streak']} ({fever_mult()}x)", 126, 144, "#f43f5e" if fever_mult() > 1 else "#6ee7b7", 8)
+    buttons.append((-65, 65, 137, 163, _secret_crown_click))
+
+
+def top_bar(title, show_bets=False, refresh_fn=None):
+    begin_frame()
+    put(title, 0, 184, "#fbbf24", 11)
+
+    if show_bets and refresh_fn:
+        put("WAGER:", -156, -162, "#cbd5e1", 8)
+        bets = [("10", 10, -104), ("25", 25, -54), ("50", 50, -4), ("100", 100, 50), ("MAX", -1, 108)]
+        for lbl, val, bx in bets:
+            active = (state["bet"] == val) or (val == -1 and state["bet"] == state["coins"] and state["coins"] > 0)
+            col = "#059669" if active else "#1e293b"
+            bd = "#fef08a" if active else "#475569"
+            btn(lbl, bx, -162, 44, 24, col, lambda v=val: set_bet(v, refresh_fn), 8, bd)
+
+
+def end_frame():
+    # Toast Banner Notifications
+    if state.get("toast_frames", 0) > 0 and state.get("toast"):
+        draw_bevel_panel(0, -172, 350, 26, "#7c2d12", "#fbbf24", "#431407", "#fef08a", lw=2)
+        put(state["toast"], 0, -178, "#fef08a", 8)
+        state["toast_frames"] -= 1
+
+    # Big Win Coin Burst Effect
+    if state.get("pending_win_fx", 0) > 0:
+        for _ in range(14):
+            cx = random.randint(-160, 160)
+            cy = random.randint(-120, 130)
+            draw_chip(cx, cy, "#fbbf24", "#dc2626")
+        state["pending_win_fx"] = 0
+
+    screen.update()
+
+
+def _secret_shoe_click():
+    unlock_achievement("secret_hunter")
+    state["coins"] += 50
+    state["best"] = max(state["best"], state["coins"])
+    save_state()
+    play_sfx("secret")
+    home("Found 50 spare coins tucked under the Card Shoe!")
+
+
+def _secret_felt_click():
+    if not state.get("felt_looted"):
+        state["felt_looted"] = True
+        state["coins"] += 100
+        state["best"] = max(state["best"], state["coins"])
+        unlock_achievement("egg_felt")
+        save_state()
+        play_sfx("secret")
+        home("You inspected the felt stitching and found +100c!")
+
+
+def _secret_crown_click():
+    if state["coins"] >= 1000:
+        unlock_achievement("egg_crown")
+        state["disco_mode"] = not state.get("disco_mode", False)
+        unlock_achievement("egg_disco")
+        save_state()
+        play_sfx("secret")
+        home("Royal Emblem touched! Disco Lights toggled!")
+
+
+def on_secret_key(ch):
+    if state["busy"]:
+        return
+    state["secret_buf"] = (state.get("secret_buf", "") + ch)[-3:]
+    if state["secret_buf"] == "777" and not state.get("vault_used"):
+        state["vault_used"] = True
+        state["coins"] += 777
+        state["best"] = max(state["best"], state["coins"])
+        unlock_achievement("egg_vault")
+        save_state()
+        play_sfx("secret")
+        home("SECRET 777 CODE! +777 VIP COINS!")
+
+
+def on_word_key(ch):
+    if state["busy"]:
+        return
+    buf = (state.get("word_buf", "") + ch.lower())[-10:]
+    state["word_buf"] = buf
+
+    if buf.endswith("gold") and not state.get("gold_claimed"):
+        state["gold_claimed"] = True
+        state["gold_theme"] = True
+        state["coins"] += 250
+        state["best"] = max(state["best"], state["coins"])
+        unlock_achievement("egg_gold")
+        save_state()
+        play_sfx("secret")
+        home("24K GOLD THEME UNLOCKED! (+250c)")
+    elif buf.endswith("lucky"):
+        state["streak"] = max(state["streak"], 3)
+        unlock_achievement("egg_lucky")
+        save_state()
+        play_sfx("secret")
+        home("WHISPERED 'LUCKY': Instant 2X Fever Mode!")
+    elif buf.endswith("quantum"):
+        state["coins"] += 500
+        state["best"] = max(state["best"], state["coins"])
+        unlock_achievement("egg_quantum")
+        save_state()
+        play_sfx("secret")
+        home("SPOKE 'QUANTUM': +500 Quantum Coins!")
+
+
+def egg_dev_stats():
+    if state["busy"]:
+        return
+    unlock_achievement("egg_dev")
+    save_state()
+    play_sfx("secret")
+    open_achievements()
 
 # --- 8-GAME LOBBY, INPUT HANDLERS & STARTUP ---
 def home(msg=""):
