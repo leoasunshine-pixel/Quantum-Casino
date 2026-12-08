@@ -1,4 +1,4 @@
-
+▶️Play at https://leoasunshine-pixel.github.io/Quantum-Casino/ ▶️!
 Quantum Casino
 
 A full arcade casino built entirely in Python using the built-in turtle module. You don't need to install Pygame, Tkinter extras, or any outside packages—just run the file with standard Python 3 and play.
