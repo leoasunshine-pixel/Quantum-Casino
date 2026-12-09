@@ -391,10 +391,19 @@
     const introMsg = document.getElementById("intro-msg");
     const skipBtn = document.getElementById("skip-btn");
 
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = 460 * dpr;
+    canvas.height = 480 * dpr;
+    canvas.style.width = "460px";
+    canvas.style.height = "480px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
     const buf = document.createElement("canvas");
-    buf.width = 460;
-    buf.height = 480;
+    buf.width = 460 * dpr;
+    buf.height = 480 * dpr;
     const bctx = buf.getContext("2d");
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
 
     window.turtleBridge = {
       bgColor: "#1c0a04",
@@ -473,6 +482,12 @@
       const tx = (e.clientX - rect.left) - 230;
       const ty = 240 - (e.clientY - rect.top);
       if (window.turtleBridge.clickHandler) window.turtleBridge.clickHandler(tx, ty);
+    });
+    canvas.addEventListener("mousemove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const tx = (e.clientX - rect.left) - 230;
+      const ty = 240 - (e.clientY - rect.top);
+      if (window.turtleBridge.moveHandler) window.turtleBridge.moveHandler(tx, ty);
     });
 
     window.addEventListener("keydown", (e) => {
