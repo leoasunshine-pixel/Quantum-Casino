@@ -568,7 +568,7 @@ turtle_mod.done = lambda: None
 sys.modules["turtle"] = turtle_mod
         `);
 
-        const response = await fetch("./main.py");
+        const response = await fetch("./main.py?v=" + Date.now(), { cache: "no-store" });
         const code = await response.text();
         await pyodide.runPythonAsync(code);
 
