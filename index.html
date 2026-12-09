@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quantum Casino 4.0</title>
+  <title>Quantum Casino 4.0 — Midnight VIP Edition</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: radial-gradient(circle at 50% 25%, #1e1b4b 0%, #090d16 55%, #020617 100%);
+      background: radial-gradient(circle at 50% 25%, #172554 0%, #060913 55%, #02040a 100%);
       color: #fde047;
       font-family: 'Arial Black', Impact, Arial, sans-serif;
       display: flex;
@@ -25,15 +25,17 @@
       height: 480px;
       border-radius: 14px;
       box-shadow:
-        0 0 30px rgba(251, 191, 36, 0.35),
-        0 0 80px rgba(16, 185, 129, 0.2),
+        0 0 32px rgba(234, 179, 8, 0.35),
+        0 0 85px rgba(56, 189, 248, 0.22),
         0 25px 70px rgba(0, 0, 0, 0.95);
     }
 
     canvas#casino-canvas {
-      border: 3px solid #fbbf24;
+      width: 460px;
+      height: 480px;
+      border: 3px solid #eab308;
       border-radius: 14px;
-      background: #1c0a04;
+      background: #050814;
       outline: none;
       cursor: pointer;
       display: block;
@@ -44,9 +46,9 @@
       top: 10px;
       right: 12px;
       z-index: 20;
-      background: rgba(15, 23, 42, 0.85);
-      color: #fef08a;
-      border: 1px solid #fbbf24;
+      background: rgba(6, 9, 19, 0.88);
+      color: #fde047;
+      border: 1px solid #eab308;
       border-radius: 999px;
       padding: 4px 10px;
       font-family: Arial, sans-serif;
@@ -56,15 +58,16 @@
       transition: transform 0.15s ease, background 0.15s ease;
     }
     #sound-toggle:hover {
-      background: #78350f;
+      background: #1e293b;
       transform: scale(1.08);
     }
+
     #intro {
       position: absolute;
       inset: 0;
-      border: 3px solid #fbbf24;
+      border: 3px solid #eab308;
       border-radius: 14px;
-      background: radial-gradient(circle at 50% 38%, #047857 0%, #022c22 52%, #090d16 100%);
+      background: radial-gradient(circle at 50% 38%, #1e3a8a 0%, #0b132b 55%, #050814 100%);
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -73,12 +76,12 @@
       text-align: center;
       z-index: 10;
       perspective: 800px;
-      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     #intro.fade-out {
       opacity: 0;
-      transform: scale(1.08);
+      transform: scale(1.06);
       pointer-events: none;
     }
 
@@ -88,10 +91,10 @@
       height: 800px;
       background: repeating-conic-gradient(
         from 0deg,
-        rgba(251, 191, 36, 0.08) 0deg 8deg,
+        rgba(56, 189, 248, 0.06) 0deg 8deg,
         transparent 8deg 16deg
       );
-      animation: spinRays 16s linear infinite;
+      animation: spinRays 18s linear infinite;
       pointer-events: none;
     }
     @keyframes spinRays { to { transform: rotate(360deg); } }
@@ -99,7 +102,7 @@
     .vignette {
       position: absolute;
       inset: 0;
-      box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.85);
+      box-shadow: inset 0 0 75px rgba(0, 0, 0, 0.88);
       pointer-events: none;
       z-index: 2;
     }
@@ -125,18 +128,18 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #fef08a;
-      box-shadow: 0 0 8px #fbbf24, 0 0 16px #f59e0b;
+      background: #fde047;
+      box-shadow: 0 0 8px #eab308, 0 0 16px #f59e0b;
       animation: chaseBulb 0.7s infinite alternate;
     }
     .bulb:nth-child(even) {
-      background: #fb7185;
-      box-shadow: 0 0 8px #f43f5e, 0 0 16px #e11d48;
+      background: #38bdf8;
+      box-shadow: 0 0 8px #0284c7, 0 0 16px #38bdf8;
       animation-delay: 0.35s;
     }
     @keyframes chaseBulb {
-      0% { opacity: 0.3; transform: scale(0.8); }
-      100% { opacity: 1; transform: scale(1.3); }
+      0% { opacity: 0.35; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1.25); }
     }
 
     .chip-emblem {
@@ -145,30 +148,31 @@
       width: 80px;
       height: 80px;
       border-radius: 50%;
-      background: radial-gradient(circle, #dc2626 46%, #fef08a 49%, #fef08a 55%, #991b1b 58%);
-      border: 5px dashed #fef08a;
-      box-shadow: 0 0 30px rgba(251, 191, 36, 0.85), inset 0 0 14px rgba(0, 0, 0, 0.7);
+      background: radial-gradient(circle, #be123c 46%, #fde047 49%, #fde047 55%, #881337 58%);
+      border: 5px dashed #fde047;
+      box-shadow: 0 0 30px rgba(234, 179, 8, 0.8), inset 0 0 14px rgba(0, 0, 0, 0.75);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 28px;
-      color: #fef08a;
+      color: #fde047;
       text-shadow: 0 2px 6px #000;
       margin-bottom: 14px;
       transition: transform 0.12s ease-out;
-      animation: chipDrop 0.85s cubic-bezier(0.17, 0.89, 0.32, 1.28) forwards;
+      animation: chipDrop 0.8s cubic-bezier(0.17, 0.89, 0.32, 1.28) forwards;
     }
     @keyframes chipDrop {
-      0% { opacity: 0; transform: translateY(-100px) rotateY(540deg) scale(0.3); }
+      0% { opacity: 0; transform: translateY(-90px) rotateY(540deg) scale(0.3); }
       100% { opacity: 1; transform: translateY(0) rotateY(0deg) scale(1); }
     }
+
     .title-wrap {
       position: relative;
       z-index: 4;
-      animation: titleSlam 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+      animation: titleSlam 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
     }
     @keyframes titleSlam {
-      0% { opacity: 0; transform: scale(1.5); letter-spacing: 10px; }
+      0% { opacity: 0; transform: scale(1.4); letter-spacing: 8px; }
       100% { opacity: 1; transform: scale(1); letter-spacing: 2px; }
     }
 
@@ -176,10 +180,10 @@
       font-size: 34px;
       font-weight: 900;
       margin: 0;
-      background: linear-gradient(180deg, #ffffff 0%, #fef08a 42%, #f59e0b 85%, #b45309 100%);
+      background: linear-gradient(180deg, #ffffff 0%, #fde047 45%, #eab308 85%, #a16207 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 4px 14px rgba(245, 158, 11, 0.75));
+      filter: drop-shadow(0 4px 14px rgba(234, 179, 8, 0.7));
       line-height: 1.02;
     }
 
@@ -187,15 +191,15 @@
       display: inline-block;
       margin-top: 8px;
       padding: 4px 14px;
-      background: linear-gradient(90deg, #991b1b, #e11d48, #991b1b);
-      border: 1px solid #fef08a;
+      background: linear-gradient(90deg, #1e3a8a, #0284c7, #1e3a8a);
+      border: 1px solid #fde047;
       border-radius: 999px;
       font-family: Arial, sans-serif;
       font-size: 11px;
       font-weight: bold;
       letter-spacing: 2px;
       color: #fff;
-      box-shadow: 0 0 16px rgba(225, 29, 72, 0.85);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.75);
     }
 
     .studio {
@@ -206,10 +210,10 @@
       font-size: 12px;
       font-weight: bold;
       letter-spacing: 3px;
-      color: #6ee7b7;
+      color: #38bdf8;
       text-transform: uppercase;
-      text-shadow: 0 0 10px rgba(110, 231, 183, 0.5);
-      animation: fadeUp 0.6s ease 0.5s both;
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+      animation: fadeUp 0.6s ease 0.4s both;
     }
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(14px); }
@@ -221,19 +225,19 @@
       z-index: 4;
       width: 290px;
       height: 13px;
-      background: rgba(15, 23, 42, 0.9);
-      border: 2px solid #fbbf24;
+      background: rgba(6, 9, 19, 0.92);
+      border: 2px solid #eab308;
       border-radius: 999px;
       overflow: hidden;
-      box-shadow: 0 0 22px rgba(251, 191, 36, 0.5);
+      box-shadow: 0 0 22px rgba(234, 179, 8, 0.45);
       margin-bottom: 10px;
     }
     .bar-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #d97706, #fbbf24, #ffffff, #fef08a, #f59e0b);
+      background: linear-gradient(90deg, #0284c7, #38bdf8, #ffffff, #fde047, #eab308);
       background-size: 200% 100%;
-      animation: fillBar 5s cubic-bezier(0.25, 0.8, 0.25, 1) forwards, shimmer 0.9s linear infinite;
+      animation: fillBar 4s cubic-bezier(0.25, 0.8, 0.25, 1) forwards, shimmer 0.9s linear infinite;
     }
     @keyframes fillBar { from { width: 0%; } to { width: 100%; } }
     @keyframes shimmer {
@@ -247,8 +251,9 @@
       font-family: Arial, sans-serif;
       font-size: 12px;
       font-weight: bold;
-      color: #fde68a;
+      color: #fde047;
       min-height: 16px;
+      padding: 0 18px;
       text-shadow: 0 1px 4px #000;
     }
 
@@ -256,8 +261,8 @@
       position: relative;
       z-index: 4;
       margin-top: 16px;
-      background: linear-gradient(180deg, #fef08a, #f59e0b);
-      color: #1c0a04;
+      background: linear-gradient(180deg, #fde047, #eab308);
+      color: #060913;
       border: 2px solid #ffffff;
       border-radius: 8px;
       padding: 9px 24px;
@@ -265,7 +270,7 @@
       font-size: 12px;
       letter-spacing: 1px;
       cursor: pointer;
-      box-shadow: 0 0 24px rgba(251, 191, 36, 0.85);
+      box-shadow: 0 0 24px rgba(234, 179, 8, 0.85);
       display: none;
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
@@ -296,19 +301,18 @@
 
       <div class="title-wrap">
         <h1 class="title">QUANTUM<br>CASINO</h1>
-        <div class="version-badge">EDITION 4.0 • 8 GAMES</div>
+        <div class="version-badge">EDITION 4.0 • MIDNIGHT VIP</div>
       </div>
 
       <div class="studio">PRESENTED BY QUANTUMSUN</div>
 
       <div class="bar-wrap"><div class="bar-fill"></div></div>
-      <div id="intro-msg">Shuffling decks & lighting the tables...</div>
+      <div id="intro-msg">Lighting the Midnight VIP Floor...</div>
       <button id="skip-btn">ENTER CASINO ▶</button>
     </div>
 
     <canvas id="casino-canvas" width="460" height="480" tabindex="0"></canvas>
   </div>
-
   <script>
     let sfxEnabled = true;
     let audioCtx = null;
@@ -357,14 +361,14 @@
     const fxCanvas = document.getElementById("fx-canvas");
     const fctx = fxCanvas.getContext("2d");
     const glyphs = ["♠", "♥", "♣", "♦", "$", "★", "7"];
-    const particles = Array.from({ length: 42 }, () => ({
+    const particles = Array.from({ length: 40 }, () => ({
       x: Math.random() * 460,
       y: Math.random() * 480,
-      vy: -0.7 - Math.random() * 1.6,
-      vx: (Math.random() - 0.5) * 0.7,
-      size: 10 + Math.random() * 14,
+      vy: -0.7 - Math.random() * 1.5,
+      vx: (Math.random() - 0.5) * 0.6,
+      size: 10 + Math.random() * 13,
       char: glyphs[Math.floor(Math.random() * glyphs.length)],
-      alpha: 0.18 + Math.random() * 0.5
+      alpha: 0.18 + Math.random() * 0.45
     }));
 
     let introActive = true;
@@ -377,36 +381,28 @@
         if (p.y < -20) { p.y = 500; p.x = Math.random() * 460; }
         fctx.font = `bold ${p.size}px Arial`;
         fctx.fillStyle = (p.char === "♥" || p.char === "♦")
-          ? `rgba(251, 113, 133, ${p.alpha})`
-          : `rgba(254, 240, 138, ${p.alpha})`;
+          ? `rgba(56, 189, 248, ${p.alpha})`
+          : `rgba(253, 224, 71, ${p.alpha})`;
         fctx.fillText(p.char, p.x, p.y);
       }
       requestAnimationFrame(animateIntroFX);
     }
     animateIntroFX();
 
+    // 1:1 460x480 Canvas & Offscreen Double Buffer (Prevents Any Zooming)
     const canvas = document.getElementById("casino-canvas");
     const ctx = canvas.getContext("2d");
     const introEl = document.getElementById("intro");
     const introMsg = document.getElementById("intro-msg");
     const skipBtn = document.getElementById("skip-btn");
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    canvas.width = 460 * dpr;
-    canvas.height = 480 * dpr;
-    canvas.style.width = "460px";
-    canvas.style.height = "480px";
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
     const buf = document.createElement("canvas");
-    buf.width = 460 * dpr;
-    buf.height = 480 * dpr;
+    buf.width = 460;
+    buf.height = 480;
     const bctx = buf.getContext("2d");
-    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
 
     window.turtleBridge = {
-      bgColor: "#1c0a04",
+      bgColor: "#050814",
       penColor: "white",
       fillColor: "white",
       penSize: 1,
@@ -416,6 +412,7 @@
       filling: false,
       fillPath: [],
       clickHandler: null,
+      moveHandler: null,
       dispatchKey: null,
 
       toCanvasX(tx) { return 230 + tx; },
@@ -426,7 +423,10 @@
         bctx.fillStyle = this.bgColor;
         bctx.fillRect(0, 0, 460, 480);
       },
-      update() { ctx.drawImage(buf, 0, 0); },
+      update() {
+        ctx.clearRect(0, 0, 460, 480);
+        ctx.drawImage(buf, 0, 0, 460, 480);
+      },
       goto(tx, ty) {
         const cx1 = this.toCanvasX(this.x);
         const cy1 = this.toCanvasY(this.y);
@@ -468,7 +468,7 @@
         const cx = this.toCanvasX(this.x);
         const cy = this.toCanvasY(this.y);
         bctx.fillStyle = this.penColor;
-        bctx.font = `${fontWeight || "bold"} ${fontSize || 12}px ${fontName || "Arial"}`;
+        bctx.font = `${fontWeight || "bold"} ${fontSize || 12}px ${fontName || "Segoe UI, Arial"}`;
         bctx.textAlign = align || "center";
         bctx.textBaseline = "alphabetic";
         bctx.fillText(String(txt), cx, cy);
@@ -479,14 +479,15 @@
     canvas.addEventListener("mousedown", (e) => {
       canvas.focus();
       const rect = canvas.getBoundingClientRect();
-      const tx = (e.clientX - rect.left) - 230;
-      const ty = 240 - (e.clientY - rect.top);
+      const tx = ((e.clientX - rect.left) * (460 / rect.width)) - 230;
+      const ty = 240 - ((e.clientY - rect.top) * (480 / rect.height));
       if (window.turtleBridge.clickHandler) window.turtleBridge.clickHandler(tx, ty);
     });
+
     canvas.addEventListener("mousemove", (e) => {
       const rect = canvas.getBoundingClientRect();
-      const tx = (e.clientX - rect.left) - 230;
-      const ty = 240 - (e.clientY - rect.top);
+      const tx = ((e.clientX - rect.left) * (460 / rect.width)) - 230;
+      const ty = 240 - ((e.clientY - rect.top) * (480 / rect.height));
       if (window.turtleBridge.moveHandler) window.turtleBridge.moveHandler(tx, ty);
     });
 
@@ -498,7 +499,6 @@
       else if (key.length === 1) { key = key.toLowerCase(); }
       if (window.turtleBridge.dispatchKey) window.turtleBridge.dispatchKey(key);
     });
-
     let gameReady = false;
     let timerDone = false;
 
@@ -511,7 +511,7 @@
         introActive = false;
         introEl.style.display = "none";
         canvas.focus();
-      }, 650);
+      }, 600);
     }
 
     skipBtn.addEventListener("click", revealGame);
@@ -519,7 +519,7 @@
     setTimeout(() => {
       timerDone = true;
       if (gameReady) revealGame();
-    }, 5000);
+    }, 4200);
 
     async function main() {
       try {
@@ -556,6 +556,8 @@ class _Screen:
     def onclick(self, fn): js.turtleBridge.clickHandler = create_proxy(fn)
     def onkey(self, fn, key): self._keys[str(key)] = fn
     def ontimer(self, fn, ms): js.setTimeout(create_proxy(fn), int(ms))
+    def textinput(self, title, prompt): return js.window.prompt(f"{title}\\n{prompt}")
+    def mainloop(self): pass
 
 class _Turtle:
     def __init__(self, visible=True): pass
@@ -583,7 +585,9 @@ turtle_mod.done = lambda: None
 sys.modules["turtle"] = turtle_mod
         `);
 
+        // Cache-busting fetch so every GitHub commit loads immediately
         const response = await fetch("./main.py?v=" + Date.now(), { cache: "no-store" });
+        if (!response.ok) throw new Error("Could not load main.py (" + response.status + ")");
         const code = await response.text();
         await pyodide.runPythonAsync(code);
 
@@ -595,7 +599,7 @@ sys.modules["turtle"] = turtle_mod
         }, 2000);
 
         gameReady = true;
-        introMsg.textContent = "JACKPOT READY • ALL 8 TABLES LIVE!";
+        introMsg.textContent = "MIDNIGHT VIP FLOOR LIVE • READY!";
         skipBtn.style.display = "inline-block";
 
         if (timerDone) revealGame();
@@ -607,6 +611,45 @@ sys.modules["turtle"] = turtle_mod
     }
 
     main();
+    <script>
+    // 1. Unregister any stale Service Workers that trap old versions
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        for (let r of regs) r.unregister();
+      });
+    }
+
+    // 2. Clear old browser CacheStorage entries
+    if ("caches" in window) {
+      caches.keys().then(keys => {
+        for (let k of keys) caches.delete(k);
+      });
+    }
+
+    // 3. Auto-check GitHub's latest commit SHA every 15s and reload if updated
+    (async function watchRepoUpdates() {
+      const api = "https://github.com";
+      let currentSha = sessionStorage.getItem("qc_live_sha") || "";
+      async function check() {
+        try {
+          const res = await fetch(api + "?t=" + Date.now(), { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.sha) {
+              if (!currentSha) {
+                currentSha = data.sha;
+                sessionStorage.setItem("qc_live_sha", currentSha);
+              } else if (currentSha !== data.sha) {
+                sessionStorage.setItem("qc_live_sha", data.sha);
+                window.location.replace(window.location.pathname + "?v=" + Date.now());
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      await check();
+      setInterval(check, 15000);
+    })();
   </script>
 </body>
 </html>
