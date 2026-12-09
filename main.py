@@ -2412,6 +2412,394 @@ def on_click(x, y):
 screen.onclick(on_click)
 home()
 
+# ==============================================================================
+# QUANTUM CASINO 4.0 — CHARACTER AVATARS, PIT BOSS, INFINITE DRINKS & POLISH
+# ==============================================================================
+
+# 1. PROCEDURAL & CHARACTER AVATAR ENGINE (MATCHING BEVEL GRAPHICS)
+def draw_avatar(x, y, role="passerby", seed_name="Guest", anim_frame=0):
+    """Renders a stylized 16-bit bevel character avatar matching the casino UI."""
+    h = sum(ord(c) for c in seed_name)
+    skin_tones = ["#fed7aa", "#f5d0a9", "#d99b66", "#8d5524", "#e0ac69"]
+    suit_cols = ["#1e293b", "#7c2d12", "#1e3a8a", "#4c1d95", "#064e3b", "#831843"]
+    hair_cols = ["#0f172a", "#451a03", "#fef08a", "#94a3b8", "#7f1d1d"]
+
+    skin = skin_tones[h % len(skin_tones)]
+    suit = suit_cols[(h >> 2) % len(suit_cols)]
+    hair = hair_cols[(h >> 4) % len(hair_cols)]
+    has_shades = (h % 3 == 0)
+    has_hat = (h % 4 == 0)
+
+    if role == "bartender":
+        skin, suit, hair = "#f5d0a9", "#0f172a", "#451a03"
+        has_shades, has_hat = False, False
+    elif role == "dealer":
+        skin, suit, hair = "#fed7aa", "#be185d", "#fef08a"
+        has_shades, has_hat = False, False
+    elif role == "pitboss":
+        skin, suit, hair = "#e0ac69", "#1e1b4b", "#94a3b8"
+        has_shades, has_hat = True, True
+
+    # Shoulders & Torso
+    draw_bevel_panel(x, y - 18, 36, 20, suit, "#64748b", "#020617", "#0f172a", lw=1)
+    if role == "bartender":
+        draw_rect(x, y - 16, 10, 14, "#ffffff", "#cbd5e1", lw=1)
+        draw_rect(x, y - 12, 6, 3, "#dc2626", "#020617", lw=1)
+    elif role == "dealer":
+        draw_rect(x, y - 16, 12, 12, "#fdf2f8", "#f472b6", lw=1)
+    elif role == "pitboss":
+        draw_rect(x, y - 16, 8, 14, "#fbbf24", "#78350f", lw=1)
+
+    # Head
+    bob = 2 if (anim_frame % 2 == 1) else 0
+    hy = y + 2 + bob
+    draw_bevel_panel(x, hy, 22, 22, skin, "#fffbeb", "#9a3412", "#0f172a", lw=1)
+
+    # Hair or Hat
+    if role == "pitboss" or has_hat:
+        draw_rect(x, hy + 12, 28, 5, "#0f172a", "#fbbf24", lw=1)
+        draw_rect(x, hy + 16, 20, 7, "#1e293b", "#fbbf24", lw=1)
+    elif role == "dealer":
+        draw_rect(x, hy + 11, 24, 6, hair, "#ca8a04", lw=1)
+        draw_rect(x - 11, hy + 2, 4, 14, hair, "#ca8a04", lw=1)
+        draw_rect(x + 11, hy + 2, 4, 14, hair, "#ca8a04", lw=1)
+    else:
+        draw_rect(x, hy + 11, 22, 5, hair, "#020617", lw=1)
+
+    # Eyes / Sunglasses
+    if has_shades:
+        draw_rect(x - 5, hy + 2, 7, 4, "#020617", "#38bdf8", lw=1)
+        draw_rect(x + 5, hy + 2, 7, 4, "#020617", "#38bdf8", lw=1)
+    else:
+        draw_rect(x - 5, hy + 2, 3, 3, "#0f172a", "#0f172a", lw=1)
+        draw_rect(x + 5, hy + 2, 3, 3, "#0f172a", "#0f172a", lw=1)
+
+    # Cocktail Shaker Animation for Bartender
+    if role == "bartender":
+        shake_y = (6 if anim_frame % 2 == 0 else -4) if anim_frame > 0 else 0
+        shake_x = x + 22 + (3 if anim_frame % 2 == 1 else 0)
+        draw_bevel_panel(shake_x, hy - 4 + shake_y, 10, 16, "#cbd5e1", "#ffffff", "#475569", "#0f172a", lw=1)
+        draw_rect(shake_x, hy + 6 + shake_y, 6, 4, "#94a3b8", "#0f172a", lw=1)
+# 2. INFINITE PROCEDURAL SIGNATURE DRINKS & VIP BAR
+state.setdefault("last_guest", "High-Roller Hank")
+state.setdefault("comp_claimed_round", -10)
+
+INFINITE_DRINK_BASES = [
+    "Starlight", "Nebula", "Diamond", "Emerald", "Crimson", "Midnight",
+    "Solar", "Cyber-Vegas", "Platinum", "Obsidian", "Velvet", "Mirage",
+    "Royal", "Neon", "Phantom", "Aurora", "Liquid Gold", "Jackpot"
+]
+
+INFINITE_DRINK_STYLES = [
+    "Elixir", "Martini", "Fizz", "Nectar", "Reserve", "Mule",
+    "Spritz", "Old Fashioned", "Sour", "Tonic", "Infusion", "Punch"
+]
+
+def _generate_infinite_drink(drink_num):
+    """Generates milestone cocktails up to #50 and endless custom drinks beyond #50."""
+    for req, dname in DRINK_TIERS:
+        if drink_num == req:
+            return dname
+    tier_idx = max(1, (drink_num - 50) // 10 + 1)
+    roman_tier = to_roman(tier_idx)
+    base = random.choice(INFINITE_DRINK_BASES)
+    style = random.choice(INFINITE_DRINK_STYLES)
+    return f"{base} {style} {roman_tier}"
+
+def _bar_order_drink():
+    if state["busy"]:
+        return
+    if state["coins"] < 15:
+        open_bar("Need 15c for a drink at the VIP Bar!")
+        return
+
+    state["coins"] -= 15
+    state["drinks"] = state.get("drinks", 0) + 1
+    d = state["drinks"]
+
+    new_drink = _generate_infinite_drink(d)
+    state["drink_name"] = new_drink
+
+    for req, k in [(5, "drink_5"), (10, "drink_10"), (20, "drink_20"), (50, "drink_50")]:
+        if d >= req:
+            unlock_achievement(k)
+
+    bonus_msg = "+3% Favor"
+    favor_gain = 3
+    if d > 50 and d % 5 == 0:
+        cash_tip = 25
+        state["coins"] += cash_tip
+        state["best"] = max(state["best"], state["coins"])
+        favor_gain = 5
+        bonus_msg = f"+5% Favor & +{cash_tip}c House Chip!"
+
+    state["dealer_fav"] = min(100, state.get("dealer_fav", 10) + favor_gain)
+    save_state()
+
+    def step(i):
+        open_bar(f"Jax is mixing Drink #{d}...", anim_frame=i + 1, _in_anim=True)
+        if i % 2 == 0:
+            play_sfx("click")
+
+    def finish():
+        play_sfx("win")
+        open_bar(f"Mixed '{new_drink}' (#{d})! {bonus_msg}")
+
+    run_anim(8, 70, step, finish)
+
+def _bar_passerby():
+    if state["busy"]:
+        return
+    state["passersby_met"] = state.get("passersby_met", 0) + 1
+    who, line = random.choice(PASSERSBY_QUOTES)
+    state["last_guest"] = who
+    if not state.get("active_quest") and random.random() < 0.65:
+        qtype, desc, goal, reward, fav = random.choice(QUEST_TEMPLATES)
+        state["active_quest"] = {"type": qtype, "desc": desc, "prog": 0, "goal": goal, "reward": reward, "fav": fav}
+        msg = f"{who}: '{line}' [QUEST: {desc}]"
+    else:
+        msg = f"{who}: '{line}'"
+    check_all_achievements()
+    save_state()
+    play_sfx("click")
+    open_bar(msg)
+
+def open_bar(msg="Welcome to the Neon Velvet Bar!", anim_frame=0, _in_anim=False):
+    if state["busy"] and not _in_anim:
+        return
+    state["current_game"] = "VIP Bar"
+    top_bar("NEON VELVET VIP BAR")
+
+    draw_bevel_panel(0, 66, 386, 114, "#1e1b4b", "#312e81", "#090d16", "#f472b6", lw=2)
+    draw_avatar(-124, 86, role="bartender", anim_frame=anim_frame)
+    draw_avatar(0, 86, role="dealer")
+    draw_avatar(124, 86, role="passerby", seed_name=state.get("last_guest", "Guest"))
+
+    draw_bevel_panel(0, 44, 386, 16, "#78350f", "#d97706", "#451a03", "#fbbf24", lw=2)
+    put("JAX (BARTENDER)", -124, 38, "#fef08a", 6, shadow=False)
+    put("DEALER EVA", 0, 38, "#f472b6", 6, shadow=False)
+    put(state.get("last_guest", "GUEST").upper()[:15], 124, 38, "#38bdf8", 6, shadow=False)
+
+    fav = state.get("dealer_fav", 10)
+    perk = "+15% WINS" if fav >= 100 else ("+5% WINS" if fav >= 50 else "50% = +5% Wins")
+    put(f"GLASS: {state.get('drink_name', 'Water')} (#{state.get('drinks', 0)})", -96, 18, "#38bdf8", 7)
+    put(f"EVA FAVOR: {fav}% ({perk})", 96, 18, "#34d399", 7)
+
+    btn("TONIC (15c)", -126, -6, 116, 22, "#0284c7", _bar_order_drink, 7, "#fef08a")
+    btn("COCKTAIL (15c)", 0, -6, 116, 22, "#7c3aed", _bar_order_drink, 7, "#fef08a")
+    btn("RESERVE (15c)", 126, -6, 116, 22, "#d97706", _bar_order_drink, 7, "#fef08a")
+
+    draw_bevel_panel(0, -54, 386, 54, "#0f172a", "#334155", "#020617", "#38bdf8", lw=1)
+    q = state.get("active_quest")
+    q_txt = f"QUEST: {q['desc']} ({q['prog']}/{q['goal']}) -> +{q['reward']}c" if q else "NO ACTIVE QUEST — Chat with a Lounge Guest!"
+    put(q_txt, 0, -40, "#34d399" if q else "#94a3b8", 7)
+    put(msg[:58], 0, -60, "#fef08a", 7)
+
+    btn("TIP EVA (25c)", -126, -106, 116, 28, "#be185d", _bar_tip_dealer, 8, "#fef08a")
+    btn("CHAT GUEST", 0, -106, 116, 28, "#0284c7", _bar_passerby, 8)
+    btn("VAULT SAFE", 126, -106, 116, 28, "#d97706", lambda: open_vault_safe(), 8)
+    btn("BACK TO CASINO FLOOR", 0, -152, 240, 28, "#475569", lambda: home(), 9)
+    end_frame()
+# ==============================================================================
+# PART 4: SELF-HEALING WATCHDOG, INFINITE WANDERERS/QUESTS/TROPHIES & HD POLISH
+# ==============================================================================
+
+# 1. SELF-HEALING BUG WATCHDOG & STATE SANITIZER
+def _auto_heal_state():
+    """Automatically repairs corrupted state values, stuck locks, or bad bets."""
+    try:
+        state["coins"] = max(0, int(state.get("coins", 100)))
+        state["best"] = max(state["coins"], max(100, int(state.get("best", 100))))
+        state["streak"] = max(0, int(state.get("streak", 0)))
+        state["wins"] = max(0, int(state.get("wins", 0)))
+        state["losses"] = max(0, int(state.get("losses", 0)))
+        state["dealer_fav"] = max(0, min(100, int(state.get("dealer_fav", 10))))
+        if not isinstance(state.get("unlocked"), list):
+            state["unlocked"] = []
+        if not isinstance(state.get("charms"), list):
+            state["charms"] = []
+        if state["coins"] > 0 and (state.get("bet", 10) <= 0 or state["bet"] > state["coins"]):
+            state["bet"] = min(10, state["coins"])
+        elif state["coins"] == 0:
+            state["bet"] = 10
+        for g in (bj, crash, mines, balloon):
+            if not isinstance(g.get("on"), bool):
+                g["on"] = False
+    except Exception:
+        state["busy"] = False
+        state["coins"] = max(0, state.get("coins", 100))
+        state["bet"] = 10
+
+def _safe_call(fn, *args, **kwargs):
+    """Wraps UI actions so any unexpected error auto-recovers instead of freezing."""
+    try:
+        _auto_heal_state()
+        return fn(*args, **kwargs)
+    except Exception:
+        state["busy"] = False
+        bj["on"] = crash["on"] = mines["on"] = balloon["on"] = False
+        _auto_heal_state()
+        state["toast"] = "SYSTEM RECOVERED — READY TO PLAY!"
+        state["toast_frames"] = 2
+        home()
+
+def on_click(x, y):
+    if state.get("busy"):
+        return
+    lx, ly = x / _SCALE, y / _SCALE
+    for x1, x2, y1, y2, fn in reversed(buttons):
+        if x1 <= lx <= x2 and y1 <= ly <= y2:
+            if fn:
+                _safe_call(fn)
+            return
+
+screen.onclick(on_click)
+
+# 2. INFINITE PROCEDURAL WANDERERS & DYNAMIC QUEST GENERATOR
+WANDERER_TITLES = [
+    "Baron", "Duchess", "High-Roller", "Captain", "Countess", "Maverick",
+    "Professor", "Agent", "Sultan", "Lady", "Vegas", "Cipher", "Duke", "Ace"
+]
+WANDERER_NAMES = [
+    "Sterling", "Vesper", "Cassian", "Nova", "Dante", "Sienna", "Orion",
+    "Zara", "Knox", "Celeste", "Remy", "Lux", "Jett", "Valentina", "Rocco"
+]
+WANDERER_LINES = [
+    "Word on the floor is hot streaks multiply faster with Relics.",
+    "Tip Dealer Eva when your stack grows—the house notices loyalty.",
+    "Pit Boss Vance keeps emergency comps for regulars who stay active.",
+    "Every 5th signature cocktail past #50 comes with a house chip.",
+    "Watch the marquee lights—Floor Events boost every table on the floor.",
+    "High stakes build House Heat, so know when to cash out!",
+]
+
+def _generate_infinite_wanderer():
+    who = f"{random.choice(WANDERER_TITLES)} {random.choice(WANDERER_NAMES)}"
+    line = random.choice(WANDERER_LINES)
+    return who, line
+
+def _generate_infinite_quest():
+    rank_name, _ = get_vip_rank()
+    scale = 2 if rank_name in ("PLATINUM", "QUANTUM VIP", "QUANTUM OVERLORD") else 1
+    pool = [
+        ("win_2", f"Win {2 * scale} rounds in a row", 2 * scale, 180 * scale, 10),
+        ("play_4", f"Play {4 * scale} rounds at any table", 4 * scale, 150 * scale, 8),
+        ("tip_1", "Tip Dealer Eva at the VIP Bar", 1, 120 * scale, 15),
+        ("big_hit", f"Win {60 * scale}+ coins in a single hand", 1, 240 * scale, 12),
+    ]
+    qtype, desc, goal, reward, fav = random.choice(pool)
+    return {"type": qtype, "desc": desc, "prog": 0, "goal": goal, "reward": reward, "fav": fav}
+
+def _bar_passerby():
+    if state["busy"]:
+        return
+    state["passersby_met"] = state.get("passersby_met", 0) + 1
+    who, line = _generate_infinite_wanderer()
+    state["last_guest"] = who
+    if not state.get("active_quest"):
+        q = _generate_infinite_quest()
+        state["active_quest"] = q
+        msg = f"{who}: '{line}' [QUEST: {q['desc']}]"
+    else:
+        msg = f"{who}: '{line}'"
+    check_all_achievements()
+    save_state()
+    play_sfx("click")
+    open_bar(msg)
+
+# 3. INFINITE MILESTONE ACHIEVEMENTS (PRESTIGES, DRINKS & WINS)
+def _sync_infinite_achievements():
+    """Dynamically generates and unlocks endless milestone trophies."""
+    # Infinite Prestige Trophies (Prestige I, II, III, IV...)
+    b = state.get("best", 100)
+    if b >= 250000:
+        max_p = max(1, int(math.log2(b / 125000)))
+        for p in range(1, max_p + 1):
+            key = f"inf_prestige_{p}"
+            if key not in ACHIEVEMENTS:
+                ACHIEVEMENTS[key] = (f"Prestige {to_roman(p)} Legend", f"Reach Prestige {to_roman(p)} Bankroll")
+            unlock_achievement(key)
+
+    # Infinite Drink Trophies every 25 drinks past 50
+    drinks = state.get("drinks", 0)
+    for milestone in range(75, drinks + 1, 25):
+        key = f"inf_drink_{milestone}"
+        if key not in ACHIEVEMENTS:
+            ACHIEVEMENTS[key] = (f"Mixology Tier {milestone}", f"Order {milestone} signature drinks at the Bar")
+        unlock_achievement(key)
+
+    # Infinite Win Trophies every 50 wins past 100
+    wins = state.get("wins", 0)
+    for milestone in range(150, wins + 1, 50):
+        key = f"inf_wins_{milestone}"
+        if key not in ACHIEVEMENTS:
+            ACHIEVEMENTS[key] = (f"Table Boss {milestone}", f"Win {milestone} total casino rounds")
+        unlock_achievement(key)
+
+_orig_check_achievements = check_all_achievements
+def check_all_achievements(wager=0, mult=0):
+    _auto_heal_state()
+    _orig_check_achievements(wager, mult)
+    _sync_infinite_achievements()
+
+# 4. UPGRADED GRAPHICS ENGINE (BRASS RIVETS, FELT DEPTH & REALISTIC TABLE TRIM)
+def begin_frame():
+    _auto_heal_state()
+    buttons.clear()
+    pen.clear()
+    state["space_fn"] = None
+    state["s_fn"] = None
+    state["d_fn"] = None
+
+    gold_mode = state.get("gold_theme", False)
+    felt_col = "#78350f" if gold_mode else "#064e3b"
+    inner_felt = "#92400e" if gold_mode else "#065f46"
+    trim_col = "#fef08a" if gold_mode else "#fbbf24"
+
+    # Layered Mahogany & Gold Casino Table Frame
+    draw_rect(0, 0, 460, 480, "#050811", trim_col, lw=3)
+    draw_rect(0, 0, 446, 466, "#1c1917", "#d97706", lw=2)
+    draw_rect(0, 0, 432, 452, felt_col, trim_col, lw=2)
+    draw_rect(0, -10, 404, 386, inner_felt, "#047857" if not gold_mode else "#b45309", lw=1)
+
+    # Corner Brass Rivets for Table Realism
+    for rx, ry in [(-212, 222), (212, 222), (-212, -222), (212, -222)]:
+        draw_rect(rx, ry, 7, 7, "#fbbf24", "#78350f", lw=1)
+
+    # Top Royal Header Banner & Crisp Marquee Bulbs
+    draw_bevel_panel(0, 196, 412, 34, "#1e1b4b", "#6366f1", "#090d16", trim_col, lw=2)
+    bulb_colors = ["#f43f5e", "#38bdf8", "#34d399", "#fbbf24", "#a855f7"]
+    for i in range(13):
+        bx = -192 + i * 32
+        b_col = random.choice(bulb_colors) if state.get("disco_mode") else ("#fef08a" if i % 2 == 0 else "#f59e0b")
+        draw_rect(bx, 216, 7, 7, b_col, "#78350f", lw=1)
+        draw_rect(bx, -216, 7, 7, b_col, "#78350f", lw=1)
+
+    # Interactive Corner Card Shoe & Stacked Chips
+    draw_bevel_panel(184, 132, 34, 38, "#0f172a", "#38bdf8", "#020617", "#38bdf8", lw=2)
+    put("SHOE", 184, 126, "#e0f2fe", 7, shadow=False)
+    buttons.append((167, 201, 113, 151, _secret_shoe_click))
+
+    draw_chip(-184, 138, "#dc2626", "#fef08a")
+    draw_chip(-184, 132, "#2563eb", "#fef08a")
+    draw_chip(-184, 126, "#059669", "#fef08a")
+    buttons.append((-198, -170, 116, 150, _secret_chip_click))
+
+    # Crisp Felt Footer Easter Egg
+    put("QUANTUM CASINO \u2022 HIGH-STAKES EDITION", 0, -198, "#6ee7b7" if not gold_mode else "#fef08a", 7, shadow=False)
+    buttons.append((-130, 130, -206, -188, _secret_felt_click))
+
+    # Crisp Glass Crown HUD Bar
+    rank_name, rank_col = get_vip_rank()
+    draw_bevel_panel(0, 162, 396, 28, "#090d16", "#334155", "#020617", trim_col, lw=2)
+    put(f"COINS: {state['coins']:,}", -128, 155, "#fbbf24", 9, shadow=False)
+    put(f"\u2605 {rank_name}", 0, 155, rank_col, 8, shadow=False)
+    put(f"STREAK: {state['streak']} ({fever_mult()}x)", 128, 155, "#f43f5e" if fever_mult() > 1 else "#6ee7b7", 8, shadow=False)
+    buttons.append((-68, 68, 148, 176, _secret_crown_click))
+
+# Sync milestones & launch refreshed casino floor
+_sync_infinite_achievements()
+home()
 
 if not IS_WEB:
     turtle.mainloop()
